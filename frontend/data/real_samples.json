@@ -1,0 +1,237 @@
+{
+  "generated_at": "2026-11-30T18:59:54+00:00",
+  "simulated": false,
+  "gpu": "NVIDIA GeForce RTX 4060 8GB",
+  "model": "whisper-large-v3",
+  "compute_type": "int8_float16",
+  "selection": "sample_1_kk: kk 16 kHz с минимальным WER каскада; sample_2_8khz: ru 8 kHz с минимальным WER каскада; sample_3_beeps: гудок АТС, на котором baseline выдал текст, а каскад молчит (иначе — «занято»).",
+  "samples": [
+    {
+      "id": "sample_1_kk",
+      "preset": "whatsapp",
+      "sample_id": "kk_15",
+      "source": "google/fleurs:kk_kz:test:1691",
+      "condition": "voice_16khz",
+      "audio": "assets/audio/sample_1_kk.wav",
+      "sample_rate_hz": 16000,
+      "duration_sec": 12.66,
+      "language": "kk",
+      "reference": "Кейбір маршруттарда үлкенірек компаниялардың өз ұшақтары бар, бірақ басқа маршруттарда және кішірек фирмаларда мәселе болған.",
+      "no_speech": false,
+      "message": null,
+      "segments": [
+        {
+          "id": 1,
+          "speaker": "Клиент",
+          "start": 0.83,
+          "end": 11.95,
+          "lang": "kk",
+          "text": "Кейбір маршруттарда үлкенрек компаниялардың өз ұшақтары бар, бірақ басқа маршруттарда және кішірек фермаларда мәселе болған.",
+          "text_raw": "Кейбір маршруттарда үлкенрек компаниялардың өз ұшақтары бар, бірақ басқа маршруттарда және кішірек фермаларда мәселе болған."
+        }
+      ],
+      "baseline": {
+        "text": "Кейбір маршруттарда үлкенрек компаниялардың өз ұшақтары бар, бірақ басқа маршруттарда және кішірек фермаларда мәселе болған.",
+        "language": "kk",
+        "latency_sec": 1.924,
+        "wer_pct": 13.33
+      },
+      "cascade": {
+        "text": "Кейбір маршруттарда үлкенрек компаниялардың өз ұшақтары бар, бірақ басқа маршруттарда және кішірек фермаларда мәселе болған.",
+        "language": "kk",
+        "latency_sec": 2.004,
+        "wer_pct": 13.33,
+        "vad_speech_ratio": 0.772
+      },
+      "meta": {
+        "model": "whisper-large-v3",
+        "compute_type": "int8_float16",
+        "device": "cuda:0",
+        "sample_rate": 16000,
+        "audio_duration_sec": 12.66,
+        "processing_time_sec": 2.0,
+        "rtf": 0.158,
+        "vad_speech_ratio": 0.772,
+        "source": "google/fleurs:kk_kz:test:1691",
+        "pipeline": [
+          {
+            "name": "VAD (Silero)",
+            "duration_ms": 154,
+            "skipped": false
+          },
+          {
+            "name": "ASR (Whisper large-v3)",
+            "duration_ms": 1849,
+            "skipped": false
+          },
+          {
+            "name": "Диаризация",
+            "duration_ms": 0,
+            "skipped": true
+          },
+          {
+            "name": "Нормализация (ITN)",
+            "duration_ms": 0,
+            "skipped": true
+          },
+          {
+            "name": "Извлечение CRM",
+            "duration_ms": 0,
+            "skipped": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "sample_2_8khz",
+      "preset": "call8k",
+      "sample_id": "ru_05",
+      "source": "google/fleurs:ru_ru:test:1751",
+      "condition": "telephony_8khz",
+      "audio": "assets/audio/sample_2_8khz.wav",
+      "sample_rate_hz": 8000,
+      "duration_sec": 19.44,
+      "language": "ru",
+      "reference": "Причиной дебатов стали разногласия относительно затрат на оказание материальной поддержки и восстановление зданий после урагана Катрина, который некоторые фискальные консерваторы в шутку назвали \"новоорлеанской сделкой Буша\".",
+      "no_speech": false,
+      "message": null,
+      "segments": [
+        {
+          "id": 1,
+          "speaker": "Клиент",
+          "start": 2.05,
+          "end": 11.23,
+          "lang": "ru",
+          "text": "Причиной дебатов стали разногласия относительно затрат на оказание материальной поддержки и восстановление зданий после урагана Катрина,",
+          "text_raw": "Причиной дебатов стали разногласия относительно затрат на оказание материальной поддержки и восстановление зданий после урагана Катрина,"
+        },
+        {
+          "id": 2,
+          "speaker": "Клиент",
+          "start": 12.01,
+          "end": 17.99,
+          "lang": "ru",
+          "text": "который некоторые фискальные консерваторы в шутку назвали новоорлеанской сделкой Буша.",
+          "text_raw": "который некоторые фискальные консерваторы в шутку назвали новоорлеанской сделкой Буша."
+        }
+      ],
+      "baseline": {
+        "text": "Причиной дебатов стали разногласия относительно затрат на оказание материальной поддержки и восстановление зданий после урагана Катрина, который некоторые фискальные консерваторы в шутку назвали «Новоорлеанской сделкой Буша».",
+        "language": "ru",
+        "latency_sec": 1.824,
+        "wer_pct": 0.0
+      },
+      "cascade": {
+        "text": "Причиной дебатов стали разногласия относительно затрат на оказание материальной поддержки и восстановление зданий после урагана Катрина, который некоторые фискальные консерваторы в шутку назвали новоорлеанской сделкой Буша.",
+        "language": "ru",
+        "latency_sec": 2.041,
+        "wer_pct": 0.0,
+        "vad_speech_ratio": 0.788
+      },
+      "meta": {
+        "model": "whisper-large-v3",
+        "compute_type": "int8_float16",
+        "device": "cuda:0",
+        "sample_rate": 8000,
+        "audio_duration_sec": 19.44,
+        "processing_time_sec": 2.04,
+        "rtf": 0.105,
+        "vad_speech_ratio": 0.788,
+        "source": "google/fleurs:ru_ru:test:1751",
+        "pipeline": [
+          {
+            "name": "VAD (Silero)",
+            "duration_ms": 238,
+            "skipped": false
+          },
+          {
+            "name": "ASR (Whisper large-v3)",
+            "duration_ms": 1802,
+            "skipped": false
+          },
+          {
+            "name": "Диаризация",
+            "duration_ms": 0,
+            "skipped": true
+          },
+          {
+            "name": "Нормализация (ITN)",
+            "duration_ms": 0,
+            "skipped": true
+          },
+          {
+            "name": "Извлечение CRM",
+            "duration_ms": 0,
+            "skipped": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "sample_3_beeps",
+      "preset": "silence",
+      "sample_id": "beeps_01",
+      "source": "synthetic:pbx_425hz_busy",
+      "condition": "pbx_beeps",
+      "audio": "assets/audio/sample_3_beeps.wav",
+      "sample_rate_hz": 8000,
+      "duration_sec": 6.56,
+      "language": null,
+      "reference": "",
+      "no_speech": true,
+      "message": "Речь не обнаружена. Whisper large-v3 отфильтрован каскадом VAD.",
+      "segments": [],
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.643,
+        "wer_pct": null
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.081,
+        "wer_pct": null,
+        "vad_speech_ratio": 0.0
+      },
+      "meta": {
+        "model": "whisper-large-v3",
+        "compute_type": "int8_float16",
+        "device": "cuda:0",
+        "sample_rate": 8000,
+        "audio_duration_sec": 6.56,
+        "processing_time_sec": 0.08,
+        "rtf": 0.012,
+        "vad_speech_ratio": 0.0,
+        "source": "synthetic:pbx_425hz_busy",
+        "pipeline": [
+          {
+            "name": "VAD (Silero)",
+            "duration_ms": 80,
+            "skipped": false
+          },
+          {
+            "name": "ASR (Whisper large-v3)",
+            "duration_ms": 0,
+            "skipped": true
+          },
+          {
+            "name": "Диаризация",
+            "duration_ms": 0,
+            "skipped": true
+          },
+          {
+            "name": "Нормализация (ITN)",
+            "duration_ms": 0,
+            "skipped": true
+          },
+          {
+            "name": "Извлечение CRM",
+            "duration_ms": 0,
+            "skipped": true
+          }
+        ]
+      }
+    }
+  ]
+}

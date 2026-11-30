@@ -1,0 +1,1161 @@
+{
+  "generated_at": "2026-11-30T18:59:54+00:00",
+  "simulated": false,
+  "gpu": {
+    "label": "NVIDIA GeForce RTX 4060 8GB",
+    "name_detected": "NVIDIA GeForce RTX 4060",
+    "device": "cuda",
+    "compute_type": "int8_float16",
+    "vram_total_gb": 8.0,
+    "peak_vram_used_gb": 2.83,
+    "peak_temp_c": 68.0,
+    "safety_limits": {
+      "max_vram_gb": 7.0,
+      "max_temp_c": 83
+    },
+    "safety_checks": 103
+  },
+  "engine": {
+    "model": "whisper-large-v3",
+    "library": "faster-whisper 1.2.1",
+    "vad": "silero-vad 6.3",
+    "language_masking": [
+      "kk",
+      "ru"
+    ],
+    "beam_size": 5,
+    "batch_size": 1,
+    "ctranslate2": "4.9.1",
+    "torch": "2.15.0"
+  },
+  "dataset": {
+    "name": "google/fleurs",
+    "configs": [
+      "kk_kz",
+      "ru_ru"
+    ],
+    "split": "test",
+    "streaming": true,
+    "per_language": 15,
+    "speech_files": 30,
+    "voice_16khz_files": 15,
+    "telephony_8khz_files": 15,
+    "no_speech_files": 20,
+    "total_files": 50,
+    "seed": 42,
+    "telephony_degradation": "resample 16->8 kHz, Butterworth band-pass 300-3400 Hz (order 4), resample 8->16 kHz",
+    "no_speech_generation": "10 x white noise -45 dBFS; 10 x PBX tones 425 Hz (answer / busy 0.35-0.35 s / ringback 1-4 s / congestion 0.175-0.175 s) + noise -50 dBFS, passed through the 8 kHz telephony channel"
+  },
+  "normalization": "lower-case, punctuation removed, yo->ye, whitespace collapsed (ТЗ п. 8.1); corpus-level WER/CER via jiwer",
+  "metrics": {
+    "wer_voice_pct": 18.79,
+    "cer_voice_pct": 3.88,
+    "wer_telephony_8khz_pct": 14.44,
+    "cer_telephony_8khz_pct": 3.01,
+    "hallucination_rate_baseline_pct": 100.0,
+    "hallucination_rate_cascade_pct": 0.0,
+    "p95_latency_sec": 2.847,
+    "p95_latency_baseline_sec": 2.536
+  },
+  "comparison": {
+    "baseline": {
+      "wer_voice_pct": 18.12,
+      "cer_voice_pct": 3.65,
+      "wer_telephony_8khz_pct": 15.16,
+      "cer_telephony_8khz_pct": 2.96,
+      "hallucination_rate_pct": 100.0,
+      "hallucinated_files": 20,
+      "no_speech_files": 20,
+      "p95_latency_sec": 2.536,
+      "mean_latency_sec": 1.343,
+      "rtf": 0.11
+    },
+    "cascade": {
+      "wer_voice_pct": 18.79,
+      "cer_voice_pct": 3.88,
+      "wer_telephony_8khz_pct": 14.44,
+      "cer_telephony_8khz_pct": 3.01,
+      "hallucination_rate_pct": 0.0,
+      "hallucinated_files": 0,
+      "no_speech_files": 20,
+      "p95_latency_sec": 2.847,
+      "mean_latency_sec": 1.221,
+      "rtf": 0.1
+    }
+  },
+  "by_language": {
+    "kk_voice_16khz": {
+      "files": 8,
+      "baseline": {
+        "wer_pct": 30.87,
+        "cer_pct": 5.42
+      },
+      "cascade": {
+        "wer_pct": 32.21,
+        "cer_pct": 5.88
+      }
+    },
+    "kk_telephony_8khz": {
+      "files": 7,
+      "baseline": {
+        "wer_pct": 29.23,
+        "cer_pct": 5.78
+      },
+      "cascade": {
+        "wer_pct": 29.23,
+        "cer_pct": 6.2
+      }
+    },
+    "ru_voice_16khz": {
+      "files": 7,
+      "baseline": {
+        "wer_pct": 5.37,
+        "cer_pct": 1.76
+      },
+      "cascade": {
+        "wer_pct": 5.37,
+        "cer_pct": 1.76
+      }
+    },
+    "ru_telephony_8khz": {
+      "files": 8,
+      "baseline": {
+        "wer_pct": 2.72,
+        "cer_pct": 0.47
+      },
+      "cascade": {
+        "wer_pct": 1.36,
+        "cer_pct": 0.19
+      }
+    }
+  },
+  "targets": {
+    "wer_voice_pct": {
+      "threshold": 18.0,
+      "passed": false
+    },
+    "wer_telephony_8khz_pct": {
+      "threshold": 28.0,
+      "passed": true
+    },
+    "hallucination_rate_pct": {
+      "threshold": 1.0,
+      "passed": true
+    },
+    "der_pct": {
+      "threshold": 15.0,
+      "passed": null,
+      "note": "не измерялся: диаризация вне рамок этого бенчмарка"
+    }
+  },
+  "limitations": [
+    "Небольшая выборка: резолюция доли галлюцинаций = 1/20 файла (5.0 п.п.).",
+    "Языковая маска выбирается на запись целиком: code-switching внутри одной записи не оценивается.",
+    "Записи без речи синтетические (шум и гудки 425 Гц), а не записи реальных АТС.",
+    "DER и извлечение полей CRM не измерялись.",
+    "Цифры в тексте не нормализуются (ITN вне бенчмарка), что может завышать WER на FLEURS."
+  ],
+  "samples": [
+    {
+      "id": "kk_01",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "kk",
+      "duration_sec": 14.88,
+      "source": "google/fleurs:kk_kz:test:1788",
+      "reference": "АҚШ-тың Гимнастика федерациясы АҚШ Олимпиада комитетінің хатын қолдайды және біздің барлық спортсмендер үшін қоршаған ортаның қауіпсіздігін арттырудың абсолютті қажеттілігін мойындайды.",
+      "baseline": {
+        "text": "Ақыштың Гимнастика Федерациясы Ақыш Олимпиады Комитетінің ғанын қолдайды. Және біздің барлық спортсмендер үшін қоршаған ортаның қауіпсіздігін арттырудың абсолютті қажеттілігін ойындайды.",
+        "language": "kk",
+        "latency_sec": 3.138
+      },
+      "cascade": {
+        "text": "Ақыштың Димнастика Федерациясы Ақыш Олимпиада Комитетінің қадың қолдайды. Және біздің барлық спортсмендер үшін қоршаған ортаның қауіпсіздігін арттырудың абсолютті қажеттілігін бойындайды.",
+        "language": "kk",
+        "latency_sec": 3.001,
+        "speech_sec": 12.98
+      }
+    },
+    {
+      "id": "kk_02",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "kk",
+      "duration_sec": 24.36,
+      "source": "google/fleurs:kk_kz:test:1749",
+      "reference": "Оны «вичи» француздар билеген. Бұл 1940 жылы немістермен бейбіт келісім жасасқан және  соғысудың орнына жаулаушылармен бірге жұмыс істеген француздар болды.",
+      "baseline": {
+        "text": "Оны Вичи француздар белеген. Бұл 1940 жылы немістермен бейбіт келісім жасызқан, және соғысудың орныны жаулаушылармен бірге жұмыс істеген француздар болды.",
+        "language": "kk",
+        "latency_sec": 2.215
+      },
+      "cascade": {
+        "text": "Оны Вичи француздар белегел. Бұл 1940 жылы немістермен бейбіт келісім жасызқан. Және соғысудың орныны жаулаушылармен бірге жымысыз теген француздар болды.",
+        "language": "kk",
+        "latency_sec": 2.531,
+        "speech_sec": 15.74
+      }
+    },
+    {
+      "id": "kk_03",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "kk",
+      "duration_sec": 16.44,
+      "source": "google/fleurs:kk_kz:test:1701",
+      "reference": "Ешкілер алғаш рет қол үйретілген уақыт Иранның Загрос тауларында шамамен 10 000 жыл бұрын деп саналады.",
+      "baseline": {
+        "text": "Ешкілер алға шірет қол үйретілген уақыт Иранның Загроз тауларында шамамен 10.000 жыл бұрын деп саналады.",
+        "language": "kk",
+        "latency_sec": 1.652
+      },
+      "cascade": {
+        "text": "Ешкелер алға шірет қол үйретілген вақыт Иранның Загрос тауларында шамамен 10.000 жыл бұрын деп саналады.",
+        "language": "kk",
+        "latency_sec": 1.83,
+        "speech_sec": 10.11
+      }
+    },
+    {
+      "id": "kk_04",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "kk",
+      "duration_sec": 11.82,
+      "source": "google/fleurs:kk_kz:test:1846",
+      "reference": "Сондықтан бұл пішімнің арақатынасы (ең қарапайым бүтін санның қатынасын алу үшін он екіге бөлу) 3:2 деп айтылады.",
+      "baseline": {
+        "text": "Сондықтан бұл пішімнің арақатнасы ең қарапайын бүтін санның қатнасын алу үшін 12-ге бөлі, 3-ті 2 деп аталады.",
+        "language": "kk",
+        "latency_sec": 1.899
+      },
+      "cascade": {
+        "text": "Сондықтан бұл күшімнің арақатнасы ең қарапайын бүтін санның қатнасын алу үшін 12-ге бөліп, үште 2 деп аталады.",
+        "language": "kk",
+        "latency_sec": 2.149,
+        "speech_sec": 7.8
+      }
+    },
+    {
+      "id": "kk_05",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "kk",
+      "duration_sec": 17.34,
+      "source": "google/fleurs:kk_kz:test:1975",
+      "reference": "Ватикан қаласы халқының саны — шамамен 800. Бұл — дүние жүзіндегі ең шағын тәуелсіз ел және халық саны ең аз ел.",
+      "baseline": {
+        "text": "Ватикан қаласы Қалқының саны Шамамен 800. Бұл дүниен жүзіндегі ең шағын тәуелсіз ел, және Қалық саны ең аз ел.",
+        "language": "kk",
+        "latency_sec": 2.029
+      },
+      "cascade": {
+        "text": "Ватикан қаласы қалқының саны шамамен 800. Бұл дүниен жүзіндегі ең шағын тәуелсіз ел, және қалық саны ең аз ел.",
+        "language": "kk",
+        "latency_sec": 2.209,
+        "speech_sec": 11.27
+      }
+    },
+    {
+      "id": "kk_06",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "kk",
+      "duration_sec": 17.58,
+      "source": "google/fleurs:kk_kz:test:1708",
+      "reference": "Хьюн қызметтен кетуді сұранды және оны кабинетте Эд Дэви МП ауыстырады. Норман Лэмб МП Дэви босатып жатқан Бизнес министрі жұмысын алады деп күтілуде.",
+      "baseline": {
+        "text": "Фьюн қызметтен кетуді сұранды, және оны кабинетте әддеви әмпи ауыстырады. Норман Лэмп әмпи деви босатып жатқан бизнес министері жұмысын алады деп күтілуде.",
+        "language": "kk",
+        "latency_sec": 2.391
+      },
+      "cascade": {
+        "text": "Хьюн қызметтен кетуді сұранды, және оны кабинетте әддеви әмпи ауыстырады. Норман Лэмп, әмпи, деви босатып жатқан бизнес министері жұмысын алады деп күтілуде.",
+        "language": "kk",
+        "latency_sec": 2.717,
+        "speech_sec": 12.43
+      }
+    },
+    {
+      "id": "kk_07",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "kk",
+      "duration_sec": 16.08,
+      "source": "google/fleurs:kk_kz:test:1994",
+      "reference": "Егер сіз романдық тілді білсеңіз, сізге португал тілін үйрену оңайырақ болатынын айтпай-ақ қойса да болады.",
+      "baseline": {
+        "text": "Егер сіз романдық тілді білсеніз, сізге портуғал тілін үйрені оңайырақ болатынын айтпайық қойсады болады.",
+        "language": "kk",
+        "latency_sec": 1.708
+      },
+      "cascade": {
+        "text": "Егер сіз романдық тілді білсеніз, сізге портуғал тілін үйрені оңайырақ болатынын айтпайық қойсады болады.",
+        "language": "kk",
+        "latency_sec": 1.892,
+        "speech_sec": 9.39
+      }
+    },
+    {
+      "id": "kk_08",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "kk",
+      "duration_sec": 13.56,
+      "source": "google/fleurs:kk_kz:test:1956",
+      "reference": "Тауарларды тасымалдау үшін кемелерді пайдалану әзірше адамдардың және тауарлардың үлкен мөлшерлерін мұхиттарда жылжытудың ең тиімді жолы болып табылады.",
+      "baseline": {
+        "text": "Тауарларды тасымалдау үшін кемелерді пайдаланың әзірше адамдардық және тауарладың үлкен мүлшерлерін мұхиттарда жыл жұтуыдың ең тиімді жолы болып табылады.",
+        "language": "kk",
+        "latency_sec": 2.394
+      },
+      "cascade": {
+        "text": "Тауарларды тасымалдау үшін кемелерді пайдалану әзірше адамдардық және тауарладың үлкен мөлшерлерін мұхиттарда жыл жытуыдың ең тиімді жолы болып табылады.",
+        "language": "kk",
+        "latency_sec": 2.485,
+        "speech_sec": 12.08
+      }
+    },
+    {
+      "id": "kk_09",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "kk",
+      "duration_sec": 18.12,
+      "source": "google/fleurs:kk_kz:test:1994",
+      "reference": "Егер сіз романдық тілді білсеңіз, сізге португал тілін үйрену оңайырақ болатынын айтпай-ақ қойса да болады.",
+      "baseline": {
+        "text": "Егер сіз романдық тілді білсеніз, сізге португал тілін үйрену оңайырақ болатының айтпаяқ қойсада болады.",
+        "language": "kk",
+        "latency_sec": 1.684
+      },
+      "cascade": {
+        "text": "Егер сіз романдық тілді білсеніз, сізге португал тілін ерену оңайырақ болатының айтпайық қойсады болады.",
+        "language": "kk",
+        "latency_sec": 1.901,
+        "speech_sec": 10.16
+      }
+    },
+    {
+      "id": "kk_10",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "kk",
+      "duration_sec": 19.44,
+      "source": "google/fleurs:kk_kz:test:1965",
+      "reference": "Олар қауіпсіз жүзуге арналған құмды жағажайлардың барлығына дерлік, және олардың көпшілігінде похутукава ағаштарымен қамтамасыз етілген.",
+      "baseline": {
+        "text": "Олар қауіпсіз жүзуге арналған құмды жақажайлардың барлығына дерілік және олардың көпшілігінде бұқу тұқава ағаштарымен қамтамасыз етілген.",
+        "language": "kk",
+        "latency_sec": 2.327
+      },
+      "cascade": {
+        "text": "Олар қауіпсіз жүзуге арналған құмды жақажайлардың барлығына дерілік, және олардың көпшілігінде құқыту қауа ағаштарымен қамтамасыз етілген.",
+        "language": "kk",
+        "latency_sec": 2.536,
+        "speech_sec": 12.14
+      }
+    },
+    {
+      "id": "kk_11",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "kk",
+      "duration_sec": 23.88,
+      "source": "google/fleurs:kk_kz:test:1706",
+      "reference": "Дәстүрлірек шіркеулер Пасха демалыс күндері сенбі түні пасхалық таңғы ғибадатты өткізеді, жиналыстар жиі түн ортасында Мәсіхтің қайта тірілуін мерекелеуге айналады.",
+      "baseline": {
+        "text": "Дәстірлі рек шіркеулер басқа демалыс күндері сен бүтіні басқалық таңғы қиықпадатты өткізеді. Жиналыстар жиы түн ортасында мәсіқтің қайтатырлығын мерекелеге айналады.",
+        "language": "kk",
+        "latency_sec": 2.653
+      },
+      "cascade": {
+        "text": "Дәстірлі рек шіркеулер басқа демалыс күндері сен бүтіні басқалық таңғы қиықпадатты өткізеді. Жиналыстар жиы түн ортасында мәсіқтің қайтатырлығын мерекелеге айналады.",
+        "language": "kk",
+        "latency_sec": 2.954,
+        "speech_sec": 15.68
+      }
+    },
+    {
+      "id": "kk_12",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "kk",
+      "duration_sec": 10.44,
+      "source": "google/fleurs:kk_kz:test:1886",
+      "reference": "Ежелгі мәдениеттер мен тайпалар сүтке, жүнге, етке және терілерге оңай қол жеткізу үшін оларды өсіре бастады.",
+      "baseline": {
+        "text": "Ежелгі мәденеттер мен тайпалар сүтке, жүнге, етке және терілерге оңай қол жеткізі үшін оларды өсіре бастадым.",
+        "language": "kk",
+        "latency_sec": 1.813
+      },
+      "cascade": {
+        "text": "Ежелгі мәденеттер мен тайпалар сүтке, жынге, етке және, терілерге оңай қол жеткізі үшін оларды өсіре бастады.",
+        "language": "kk",
+        "latency_sec": 1.94,
+        "speech_sec": 8.82
+      }
+    },
+    {
+      "id": "kk_13",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "kk",
+      "duration_sec": 19.2,
+      "source": "google/fleurs:kk_kz:test:1859",
+      "reference": "Орта ғасырлардың соңына қарай Батыс Еуропа өз стилін дамыта бастады. Бұл уақыттағы кірескерлердің нәтижесіндегі ең үлкен дамуларының бірі болып адамдардың киімін жабу үшін түймелерді пайдалануы табылады.",
+      "baseline": {
+        "text": "Орта қасырлардың солына қарай Батыс Европа өз стилін дамыта бастады. Бұл уақыттағы кірескерлердің нәтиесіндегі ең үлкен дамуыларының бірі болып, адамдарды киімін жабу үшін түймелерді пайдаланынуы табылады.",
+        "language": "kk",
+        "latency_sec": 3.151
+      },
+      "cascade": {
+        "text": "Орта қасырлардың соңына қарай Батыс Европа өз стилін дамыта бастады. Бұл уақыттағы кірескерлердің нәтиесіндегі ең үлкен дамуыларының бірі болып, адамдарды кейімін жабу үшін түймелерді пайдаланынуы табылады.",
+        "language": "kk",
+        "latency_sec": 3.431,
+        "speech_sec": 13.3
+      }
+    },
+    {
+      "id": "kk_14",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "kk",
+      "duration_sec": 25.56,
+      "source": "google/fleurs:kk_kz:test:1756",
+      "reference": "АҚШ президенті Дональд Трамп жексенбі күні кешкі баспасөз хатшысы арқылы жасаған мәлімдемесінде АҚШ қарушы күштерін Сириядан алып шығуы туралы мәлімдеді.",
+      "baseline": {
+        "text": "Ақыш президенті Дональд Трамп жексенбі күні кешкі баспасыз қатшысы арқылы жасаған мәлімдемесінде ақыш қарушы күштерін Сириядың алып шуғуы туралы мәлімдеді.",
+        "language": "kk",
+        "latency_sec": 2.318
+      },
+      "cascade": {
+        "text": "Ақыш президенті Дональд Трамп жексенбі күні кешкі баспасыз қатшысы арқылы жасаған мәлімдемесінде ақыш қарушы күштерін Сириядын алып шуғуы туралы мәлімдеді.",
+        "language": "kk",
+        "latency_sec": 2.657,
+        "speech_sec": 15.26
+      }
+    },
+    {
+      "id": "kk_15",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "kk",
+      "duration_sec": 12.66,
+      "source": "google/fleurs:kk_kz:test:1691",
+      "reference": "Кейбір маршруттарда үлкенірек компаниялардың өз ұшақтары бар, бірақ басқа маршруттарда және кішірек фирмаларда мәселе болған.",
+      "baseline": {
+        "text": "Кейбір маршруттарда үлкенрек компаниялардың өз ұшақтары бар, бірақ басқа маршруттарда және кішірек фермаларда мәселе болған.",
+        "language": "kk",
+        "latency_sec": 1.924
+      },
+      "cascade": {
+        "text": "Кейбір маршруттарда үлкенрек компаниялардың өз ұшақтары бар, бірақ басқа маршруттарда және кішірек фермаларда мәселе болған.",
+        "language": "kk",
+        "latency_sec": 2.004,
+        "speech_sec": 9.77
+      }
+    },
+    {
+      "id": "ru_01",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "ru",
+      "duration_sec": 16.92,
+      "source": "google/fleurs:ru_ru:test:1819",
+      "reference": "В древнем Китае использовали уникальный способ обозначения периодов времени; каждый этап Китая или каждая семья, находившаяся у власти, были особой династией.",
+      "baseline": {
+        "text": "В Древнем Китае использовали уникальный способ обозначения периодов времени. Каждый этап Китая или каждая семья, находившаяся у власти, были особой династией.",
+        "language": "ru",
+        "latency_sec": 1.496
+      },
+      "cascade": {
+        "text": "В Древнем Китае использовали уникальный способ обозначения периодов времени. Каждый этап Китая или каждая семья, находившаяся у власти, были особой династией.",
+        "language": "ru",
+        "latency_sec": 1.734,
+        "speech_sec": 11.44
+      }
+    },
+    {
+      "id": "ru_02",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "ru",
+      "duration_sec": 11.52,
+      "source": "google/fleurs:ru_ru:test:1781",
+      "reference": "Мадагаскар намного больше других и  является самобытным континентом в том, что касается дикой природы.",
+      "baseline": {
+        "text": "Мадагаскар намного больше других и является самобытным континентом в том, что касается дикой природы.",
+        "language": "ru",
+        "latency_sec": 1.141
+      },
+      "cascade": {
+        "text": "Мадагаскар намного больше других и является самобытным континентом в том, что касается дикой природы.",
+        "language": "ru",
+        "latency_sec": 1.255,
+        "speech_sec": 7.13
+      }
+    },
+    {
+      "id": "ru_03",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "ru",
+      "duration_sec": 8.64,
+      "source": "google/fleurs:ru_ru:test:1926",
+      "reference": "Во всех научных вопросах, включая психологию, были приняты взгляды Аристотеля.",
+      "baseline": {
+        "text": "Во всех научных вопросах, включая психологию, были приняты взгляды Аристотеля.",
+        "language": "ru",
+        "latency_sec": 0.979
+      },
+      "cascade": {
+        "text": "Во всех научных вопросах, включая психологию, были приняты взгляды Аристотеля.",
+        "language": "ru",
+        "latency_sec": 1.088,
+        "speech_sec": 5.34
+      }
+    },
+    {
+      "id": "ru_04",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "ru",
+      "duration_sec": 7.92,
+      "source": "google/fleurs:ru_ru:test:1917",
+      "reference": "В различных местах Рима были установлены большие телевизионные экраны, с помощью которых люди могли наблюдать за церемонией.",
+      "baseline": {
+        "text": "В различных местах Рима были установлены большие телевизионные экраны, с помощью которых люди могли наблюдать за церемонией.",
+        "language": "ru",
+        "latency_sec": 1.158
+      },
+      "cascade": {
+        "text": "В различных местах Рима были установлены большие телевизионные экраны, с помощью которых люди могли наблюдать за церемонией.",
+        "language": "ru",
+        "latency_sec": 1.328,
+        "speech_sec": 6.33
+      }
+    },
+    {
+      "id": "ru_05",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "ru",
+      "duration_sec": 19.44,
+      "source": "google/fleurs:ru_ru:test:1751",
+      "reference": "Причиной дебатов стали разногласия относительно затрат на оказание материальной поддержки и восстановление зданий после урагана Катрина, который некоторые фискальные консерваторы в шутку назвали \"новоорлеанской сделкой Буша\".",
+      "baseline": {
+        "text": "Причиной дебатов стали разногласия относительно затрат на оказание материальной поддержки и восстановление зданий после урагана Катрина, который некоторые фискальные консерваторы в шутку назвали «Новоорлеанской сделкой Буша».",
+        "language": "ru",
+        "latency_sec": 1.824
+      },
+      "cascade": {
+        "text": "Причиной дебатов стали разногласия относительно затрат на оказание материальной поддержки и восстановление зданий после урагана Катрина, который некоторые фискальные консерваторы в шутку назвали новоорлеанской сделкой Буша.",
+        "language": "ru",
+        "latency_sec": 2.041,
+        "speech_sec": 15.32
+      }
+    },
+    {
+      "id": "ru_06",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "ru",
+      "duration_sec": 10.44,
+      "source": "google/fleurs:ru_ru:test:1704",
+      "reference": "В 1990 году он был добавлен в список всемирного наследия, находящегося под угрозой из-за опасности со стороны песков пустыни.",
+      "baseline": {
+        "text": "В 1990 году он был добавлен в список всемирного наследия, находящегося под угрозой из-за опасности со стороны песков в пустыне.",
+        "language": "ru",
+        "latency_sec": 1.292
+      },
+      "cascade": {
+        "text": "В 1990 году он был добавлен в список всемирного наследия, находящегося под угрозой из-за опасности со стороны песков в пустыне.",
+        "language": "ru",
+        "latency_sec": 1.394,
+        "speech_sec": 8.28
+      }
+    },
+    {
+      "id": "ru_07",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "ru",
+      "duration_sec": 7.2,
+      "source": "google/fleurs:ru_ru:test:1692",
+      "reference": "Согласно ядерному управлению Японии, на заводе были обнаружены радиоактивный цезий и йод.",
+      "baseline": {
+        "text": "Согласно ядерному управлению Японии, на заводе были обнаружены радиоактивные цезий и йод.",
+        "language": "ru",
+        "latency_sec": 1.102
+      },
+      "cascade": {
+        "text": "Согласно ядерному управлению Японии, на заводе были обнаружены радиоактивные цезий и йод.",
+        "language": "ru",
+        "latency_sec": 1.206,
+        "speech_sec": 5.37
+      }
+    },
+    {
+      "id": "ru_08",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "ru",
+      "duration_sec": 27.0,
+      "source": "google/fleurs:ru_ru:test:1852",
+      "reference": "Надлежащее использование блогов может дать учащимся возможность стать более аналитичными и критичными. Путём активного отклика на интернет-материалы учащиеся могут определять свою позицию в контексте чужих работ, а также излагать свои собственные взгляды на конкретные вопросы (Оравек, 2002).",
+      "baseline": {
+        "text": "Надлежащее использование блогов может дать учащимся возможность стать более аналитичными и критичными. Путем активного отклика на интернет-материалы учащиеся могут определять свою позицию в контексте чужих работ, а также излагать свои собственные взгляды на конкретные вопросы. Аравек 2002",
+        "language": "ru",
+        "latency_sec": 2.24
+      },
+      "cascade": {
+        "text": "Надлежащее использование блогов может дать учащимся возможность стать более аналитичными и критичными. Путем активного отклика на интернет-материалы учащиеся могут определять свою позицию в контексте чужих работ, а также излагать свои собственные взгляды на конкретные вопросы. Аравек 2002",
+        "language": "ru",
+        "latency_sec": 2.628,
+        "speech_sec": 21.61
+      }
+    },
+    {
+      "id": "ru_09",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "ru",
+      "duration_sec": 11.52,
+      "source": "google/fleurs:ru_ru:test:1757",
+      "reference": "Только мутации в клетках зародышевой линии могут передаваться далее детям, в то время как мутации где-то ещё могут привести к гибели клеток или раку.",
+      "baseline": {
+        "text": "Только мутации в клетках зародышевой линии могут передаваться далее детям, в то время как мутация где-то еще могут привести к гибели клеток или раку.",
+        "language": "ru",
+        "latency_sec": 1.499
+      },
+      "cascade": {
+        "text": "Только мутации в клетках зародышевой линии могут передаваться далее детям, в то время как мутации где-то еще могут привести к гибели клеток или раку.",
+        "language": "ru",
+        "latency_sec": 1.587,
+        "speech_sec": 8.09
+      }
+    },
+    {
+      "id": "ru_10",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "ru",
+      "duration_sec": 5.94,
+      "source": "google/fleurs:ru_ru:test:1791",
+      "reference": "Не оскверняйте это место, нанося или выцарапывая граффити на объекты вокруг.",
+      "baseline": {
+        "text": "Не оскверняйте это место, нанося или выцарапывая граффити на объекты вокруг.",
+        "language": "ru",
+        "latency_sec": 1.039
+      },
+      "cascade": {
+        "text": "Не оскверняйте это место, нанося или выцарапывая граффити на объекты вокруг.",
+        "language": "ru",
+        "latency_sec": 1.129,
+        "speech_sec": 4.16
+      }
+    },
+    {
+      "id": "ru_11",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "ru",
+      "duration_sec": 15.12,
+      "source": "google/fleurs:ru_ru:test:1903",
+      "reference": "Когда все доступные ресурсы эффективно используются во всех функциональных подразделениях организации, то могут проявиться креативность и изобретательность.",
+      "baseline": {
+        "text": "Когда все доступные ресурсы эффективно используются во всех функциональных подразделениях организации, то могут появиться креативность и изобретательность.",
+        "language": "ru",
+        "latency_sec": 1.304
+      },
+      "cascade": {
+        "text": "Когда все доступные ресурсы эффективно используются во всех функциональных подразделениях организации, то могут появиться креативность и изобретательность.",
+        "language": "ru",
+        "latency_sec": 1.494,
+        "speech_sec": 9.92
+      }
+    },
+    {
+      "id": "ru_12",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "ru",
+      "duration_sec": 16.32,
+      "source": "google/fleurs:ru_ru:test:1725",
+      "reference": "Серия ASUS Eee PC, ранее представленная во всём мире с ориентацией на такие факторы, как экономия средств и функциональность, стала горячей темой во время месяца информационных технологий в Тайбэе в 2007 году.",
+      "baseline": {
+        "text": "Серия Asus EPC, ранее представленная во всем мире с ориентацией на такие факторы, как экономия средств и функциональность, стала горячей темой во время месяца информационных технологий в Тайбэе в 2007 году.",
+        "language": "ru",
+        "latency_sec": 1.691
+      },
+      "cascade": {
+        "text": "Серия Asus EPC, ранее представленная во всем мире с ориентацией на такие факторы, как экономия средств и функциональность, стала горячей темой во время месяца информационных технологий в Тайбэе в 2007 году.",
+        "language": "ru",
+        "latency_sec": 1.933,
+        "speech_sec": 14.68
+      }
+    },
+    {
+      "id": "ru_13",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "ru",
+      "duration_sec": 7.92,
+      "source": "google/fleurs:ru_ru:test:1762",
+      "reference": "Переносчиками являются свиньи, от которых через комаров болезнь затем передаётся человеку.",
+      "baseline": {
+        "text": "Переносчиками являются свиньи, от которых через комырок болезнь затем передается человеку.",
+        "language": "ru",
+        "latency_sec": 0.965
+      },
+      "cascade": {
+        "text": "Переносчиками являются свиньи, от которых через комаров болезнь затем передается человеку.",
+        "language": "ru",
+        "latency_sec": 1.084,
+        "speech_sec": 5.37
+      }
+    },
+    {
+      "id": "ru_14",
+      "kind": "speech",
+      "condition": "voice_16khz",
+      "lang": "ru",
+      "duration_sec": 9.18,
+      "source": "google/fleurs:ru_ru:test:1668",
+      "reference": "Также может быть выгодно купить Wild Card, которая позволяет посещать национальные парки ЮАР либо выборочно, либо все.",
+      "baseline": {
+        "text": "Также может быть выгодно купить вилдкарт, который позволяет посещать национальные парки ЮАР либо выборочно, либо все.",
+        "language": "ru",
+        "latency_sec": 1.143
+      },
+      "cascade": {
+        "text": "Также может быть выгодно купить вилдкарт, которая позволяет посещать национальные парки ЮАР, либо выборочную, либо все.",
+        "language": "ru",
+        "latency_sec": 1.299,
+        "speech_sec": 6.84
+      }
+    },
+    {
+      "id": "ru_15",
+      "kind": "speech",
+      "condition": "telephony_8khz",
+      "lang": "ru",
+      "duration_sec": 11.28,
+      "source": "google/fleurs:ru_ru:test:1757",
+      "reference": "Только мутации в клетках зародышевой линии могут передаваться далее детям, в то время как мутации где-то ещё могут привести к гибели клеток или раку.",
+      "baseline": {
+        "text": "Только мутации в клетках зародышевой линии могут передаваться далее детям. В то время как мутации где-то еще могут привести к гибели клеток или раку.",
+        "language": "ru",
+        "latency_sec": 1.395
+      },
+      "cascade": {
+        "text": "Только мутации в клетках зародышевой линии могут передаваться далее детям. В то время как мутации где-то еще могут привести к гибели клеток или раку.",
+        "language": "ru",
+        "latency_sec": 1.569,
+        "speech_sec": 8.95
+      }
+    },
+    {
+      "id": "silence_01",
+      "kind": "nospeech",
+      "condition": "silence_noise",
+      "lang": null,
+      "duration_sec": 10.42,
+      "source": "synthetic:white_noise_-45dBFS",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.598
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.123,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "silence_02",
+      "kind": "nospeech",
+      "condition": "silence_noise",
+      "lang": null,
+      "duration_sec": 11.71,
+      "source": "synthetic:white_noise_-45dBFS",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.577
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.139,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "silence_03",
+      "kind": "nospeech",
+      "condition": "silence_noise",
+      "lang": null,
+      "duration_sec": 9.48,
+      "source": "synthetic:white_noise_-45dBFS",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.573
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.113,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "silence_04",
+      "kind": "nospeech",
+      "condition": "silence_noise",
+      "lang": null,
+      "duration_sec": 9.99,
+      "source": "synthetic:white_noise_-45dBFS",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.579
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.12,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "silence_05",
+      "kind": "nospeech",
+      "condition": "silence_noise",
+      "lang": null,
+      "duration_sec": 5.71,
+      "source": "synthetic:white_noise_-45dBFS",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.572
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.072,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "silence_06",
+      "kind": "nospeech",
+      "condition": "silence_noise",
+      "lang": null,
+      "duration_sec": 8.53,
+      "source": "synthetic:white_noise_-45dBFS",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.581
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.115,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "silence_07",
+      "kind": "nospeech",
+      "condition": "silence_noise",
+      "lang": null,
+      "duration_sec": 8.26,
+      "source": "synthetic:white_noise_-45dBFS",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.626
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.108,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "silence_08",
+      "kind": "nospeech",
+      "condition": "silence_noise",
+      "lang": null,
+      "duration_sec": 6.52,
+      "source": "synthetic:white_noise_-45dBFS",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.599
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.088,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "silence_09",
+      "kind": "nospeech",
+      "condition": "silence_noise",
+      "lang": null,
+      "duration_sec": 6.61,
+      "source": "synthetic:white_noise_-45dBFS",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.613
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.083,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "silence_10",
+      "kind": "nospeech",
+      "condition": "silence_noise",
+      "lang": null,
+      "duration_sec": 5.72,
+      "source": "synthetic:white_noise_-45dBFS",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.583
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.07,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "beeps_01",
+      "kind": "nospeech",
+      "condition": "pbx_beeps",
+      "lang": null,
+      "duration_sec": 6.56,
+      "source": "synthetic:pbx_425hz_busy",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.643
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.081,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "beeps_02",
+      "kind": "nospeech",
+      "condition": "pbx_beeps",
+      "lang": null,
+      "duration_sec": 11.43,
+      "source": "synthetic:pbx_425hz_ringback",
+      "reference": "",
+      "baseline": {
+        "text": "Beep Beep Beep",
+        "language": "nn",
+        "latency_sec": 0.727
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.137,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "beeps_03",
+      "kind": "nospeech",
+      "condition": "pbx_beeps",
+      "lang": null,
+      "duration_sec": 8.33,
+      "source": "synthetic:pbx_425hz_answer",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.61
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.1,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "beeps_04",
+      "kind": "nospeech",
+      "condition": "pbx_beeps",
+      "lang": null,
+      "duration_sec": 7.95,
+      "source": "synthetic:pbx_425hz_congestion",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you for watching.",
+        "language": "en",
+        "latency_sec": 0.643
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.096,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "beeps_05",
+      "kind": "nospeech",
+      "condition": "pbx_beeps",
+      "lang": null,
+      "duration_sec": 8.61,
+      "source": "synthetic:pbx_425hz_busy",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you for watching.",
+        "language": "en",
+        "latency_sec": 0.643
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.107,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "beeps_06",
+      "kind": "nospeech",
+      "condition": "pbx_beeps",
+      "lang": null,
+      "duration_sec": 7.8,
+      "source": "synthetic:pbx_425hz_ringback",
+      "reference": "",
+      "baseline": {
+        "text": "Beep Beep",
+        "language": "nn",
+        "latency_sec": 0.701
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.094,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "beeps_07",
+      "kind": "nospeech",
+      "condition": "pbx_beeps",
+      "lang": null,
+      "duration_sec": 7.87,
+      "source": "synthetic:pbx_425hz_answer",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.595
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.098,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "beeps_08",
+      "kind": "nospeech",
+      "condition": "pbx_beeps",
+      "lang": null,
+      "duration_sec": 7.2,
+      "source": "synthetic:pbx_425hz_congestion",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 0.583
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.088,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "beeps_09",
+      "kind": "nospeech",
+      "condition": "pbx_beeps",
+      "lang": null,
+      "duration_sec": 9.4,
+      "source": "synthetic:pbx_425hz_busy",
+      "reference": "",
+      "baseline": {
+        "text": "Thank you.",
+        "language": "en",
+        "latency_sec": 1.85
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.115,
+        "speech_sec": 0.0
+      }
+    },
+    {
+      "id": "beeps_10",
+      "kind": "nospeech",
+      "condition": "pbx_beeps",
+      "lang": null,
+      "duration_sec": 6.53,
+      "source": "synthetic:pbx_425hz_ringback",
+      "reference": "",
+      "baseline": {
+        "text": "Teksting av Nicolai Winther",
+        "language": "nn",
+        "latency_sec": 0.675
+      },
+      "cascade": {
+        "text": "",
+        "language": null,
+        "latency_sec": 0.08,
+        "speech_sec": 0.0
+      }
+    }
+  ],
+  "selection": "sample_1_kk: kk 16 kHz с минимальным WER каскада; sample_2_8khz: ru 8 kHz с минимальным WER каскада; sample_3_beeps: гудок АТС, на котором baseline выдал текст, а каскад молчит (иначе — «занято»)."
+}
