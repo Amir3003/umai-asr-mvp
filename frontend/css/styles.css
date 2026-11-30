@@ -224,6 +224,8 @@ button:disabled { cursor: not-allowed; }
   color: #64748B;
   font-size: .75rem; font-weight: 500;
   transition: all .12s;
+  flex: none;
+  white-space: nowrap;
 }
 .suggest-chip:hover { border-color: #60A5FA; color: #1D4ED8; background: #F5F9FF; }
 
@@ -513,6 +515,7 @@ mark.norm {
 .data-table th { text-align: left; font-weight: 600; color: #64748B; padding: .5rem .75rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .data-table td { padding: .625rem .75rem; border-bottom: 1px solid #F1F5F9; color: #0F172A; white-space: nowrap; }
 .data-table td.num, .data-table th.num { text-align: right; font-family: "JetBrains Mono", ui-monospace, monospace; }
+@media (max-width: 639px) { .data-table td:first-child { white-space: normal; min-width: 7rem; } .data-table th, .data-table td { padding-left: .5rem; padding-right: .5rem; } }
 details > summary { list-style: none; cursor: pointer; }
 details > summary::-webkit-details-marker { display: none; }
 details[open] .sum-chev { transform: rotate(180deg); }
