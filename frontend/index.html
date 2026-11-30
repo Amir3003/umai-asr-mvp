@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru" style="color-scheme: only light;">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="only light">
+  <meta name="theme-color" content="#F8FAFC">
+  <title>Umai CRM — ASR Engine MVP</title>
+  <meta name="description" content="Локальный модуль распознавания смешанной казахско-русской речи для Umai CRM: транскрибация, диаризация, нормализация и извлечение полей CRM с цитатами.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            // Plus Jakarta Sans в Google Fonts не содержит базовую кириллицу — Manrope закрывает её единым по стилю шрифтом
+            display: ['"Plus Jakarta Sans"', 'Manrope', 'Inter', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="font-sans text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ===== SVG-спрайт иконок (Heroicons 24/outline) ===== -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <defs>
+      <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 9 10.5-3m0 6.553v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 1 1-.99-3.467l2.31-.66a2.25 2.25 0 0 0 1.632-2.163Zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 0 1-.99-3.467l2.31-.66A2.25 2.25 0 0 0 9 15.553Z"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z"/></symbol>
+      <symbol id="i-phone-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.25 9.75v-4.5m0 4.5h4.5m-4.5 0 6-6m-3 18c-8.284 0-15-6.716-15-15V4.5A2.25 2.25 0 0 1 4.5 2.25h1.372c.516 0 .966.351 1.091.852l1.106 4.423c.11.44-.054.902-.417 1.173l-1.293.97a1.062 1.062 0 0 0-.38 1.21 12.035 12.035 0 0 0 7.143 7.143c.441.162.928-.004 1.21-.38l.97-1.293a1.125 1.125 0 0 1 1.173-.417l4.423 1.106c.5.125.852.575.852 1.091V19.5a2.25 2.25 0 0 1-2.25 2.25h-2.25Z"/></symbol>
+      <symbol id="i-phone-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.25 3.75v4.5m0-4.5h-4.5m4.5 0-6 6m3 12c-8.284 0-15-6.716-15-15V4.5A2.25 2.25 0 0 1 4.5 2.25h1.372c.516 0 .966.351 1.091.852l1.106 4.423c.11.44-.054.902-.417 1.173l-1.293.97a1.062 1.062 0 0 0-.38 1.21 12.035 12.035 0 0 0 7.143 7.143c.441.162.928-.004 1.21-.38l.97-1.293a1.125 1.125 0 0 1 1.173-.417l4.423 1.106c.5.125.852.575.852 1.091V19.5a2.25 2.25 0 0 1-2.25 2.25h-2.25Z"/></symbol>
+      <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z"/><path d="M6 6h.008v.008H6V6Z"/></symbol>
+      <symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.75 17.25v-.228a4.5 4.5 0 0 0-.12-1.03l-2.268-9.64a3.375 3.375 0 0 0-3.285-2.602H7.923a3.375 3.375 0 0 0-3.285 2.602l-2.268 9.64a4.5 4.5 0 0 0-.12 1.03v.228m19.5 0a3 3 0 0 1-3 3H5.25a3 3 0 0 1-3-3m19.5 0a3 3 0 0 0-3-3H5.25a3 3 0 0 0-3 3m16.5 0h.008v.008h-.008v-.008Zm-3 0h.008v.008h-.008v-.008Z"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155"/></symbol>
+      <symbol id="i-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></symbol>
+      <symbol id="i-cap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443m-7.007 11.55A5.981 5.981 0 0 0 6.75 15.75v-1.5"/></symbol>
+      <symbol id="i-cake" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.25v-1.5m0 1.5c-1.355 0-2.697.056-4.024.166C6.845 8.51 6 9.473 6 10.608v2.513m6-4.871c1.355 0 2.697.056 4.024.166C17.155 8.51 18 9.473 18 10.608v2.513M15 8.25v-1.5m-6 1.5v-1.5m12 9.75-1.5.75a3.354 3.354 0 0 1-3 0 3.354 3.354 0 0 0-3 0 3.354 3.354 0 0 1-3 0 3.354 3.354 0 0 0-3 0 3.354 3.354 0 0 1-3 0L3 16.5m15-3.379a48.474 48.474 0 0 0-6-.371c-2.032 0-4.034.126-6 .371m12 0c.39.049.777.102 1.163.16 1.07.16 1.837 1.094 1.837 2.175v5.169c0 .621-.504 1.125-1.125 1.125H4.125A1.125 1.125 0 0 1 3 20.625v-5.17c0-1.08.768-2.014 1.837-2.174A47.78 47.78 0 0 1 6 13.12M12.265 3.11a.375.375 0 1 1-.53 0L12 2.845l.265.265Zm-3 0a.375.375 0 1 1-.53 0L9 2.845l.265.265Zm6 0a.375.375 0 1 1-.53 0L15 2.845l.265.265Z"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></symbol>
+      <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></symbol>
+      <symbol id="i-doc-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.125 2.25h-4.5c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125v-9M10.125 2.25h.375a9 9 0 0 1 9 9v.375M10.125 2.25A3.375 3.375 0 0 1 13.5 5.625v1.5c0 .621.504 1.125 1.125 1.125h1.5a3.375 3.375 0 0 1 3.375 3.375M9 15l2.25 2.25L15 12"/></symbol>
+      <symbol id="i-quote" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6 4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></symbol>
+      <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 0 0 2.25-2.25V6.75a2.25 2.25 0 0 0-2.25-2.25H6.75A2.25 2.25 0 0 0 4.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Zm.75-12h9v9h-9v-9Z"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></symbol>
+      <symbol id="i-arrow-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></symbol>
+      <symbol id="i-spinner" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".25" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ===== HEADER ===== -->
+  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="./" class="flex items-center gap-3 min-w-0" aria-label="Umai CRM — ASR Engine MVP">
+        <span class="grid place-items-center w-9 h-9 rounded-xl text-white shadow-[0_6px_14px_-6px_rgba(37,99,235,.8)] flex-none" style="background:linear-gradient(135deg,#2563EB,#0EA5E9)">
+          <svg class="w-5 h-5"><use href="#i-mic"/></svg>
+        </span>
+        <span class="font-display font-extrabold text-[15px] sm:text-base tracking-tight text-slate-900 truncate">Umai CRM <span class="text-slate-400 font-semibold">—</span> ASR Engine <span class="text-blue-600">MVP</span></span>
+      </a>
+
+      <nav class="flex items-center gap-1 sm:gap-2" aria-label="Основная навигация">
+        <a id="nav-docs" href="https://github.com/Amir3003/umai-asr-mvp#readme" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center gap-2 h-9 px-3 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
+          <svg class="w-4 h-4"><use href="#i-book"/></svg>Документация
+        </a>
+        <a id="nav-api" href="https://github.com/Amir3003/umai-asr-mvp/tree/main/backend#api" target="_blank" rel="noopener" class="hidden md:inline-flex items-center gap-2 h-9 px-3 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
+          <svg class="w-4 h-4"><use href="#i-code"/></svg>API Reference
+        </a>
+        <a href="https://github.com/Amir3003/umai-asr-mvp" target="_blank" rel="noopener" class="hidden md:inline-flex items-center gap-2 h-9 px-3 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
+          <svg class="w-4 h-4"><use href="#i-arrow-out"/></svg>GitHub
+        </a>
+        <a href="https://github.com/Amir3003/umai-asr-mvp#readme" target="_blank" rel="noopener" class="sm:hidden grid place-items-center w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Документация">
+          <svg class="w-5 h-5"><use href="#i-book"/></svg>
+        </a>
+        <span class="hidden sm:block w-px h-6 bg-slate-200 mx-1" aria-hidden="true"></span>
+        <span id="mode-pill" class="inline-flex items-center gap-2 h-8 px-3 rounded-full whitespace-nowrap flex-none border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+          <span id="mode-pill-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="mode-pill-text" class="sr-only min-[480px]:not-sr-only">Offline Preset</span>
+        </span>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== MAIN ===== -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+
+    <!-- Hero -->
+    <div class="mb-6 lg:mb-8 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+      <div class="min-w-0">
+        <p class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-blue-600 mb-2">
+          <svg class="w-4 h-4"><use href="#i-sparkles"/></svg>Демонстрационный стенд
+        </p>
+        <h1 class="font-display font-extrabold text-2xl sm:text-3xl lg:text-[34px] leading-tight tracking-tight text-slate-900">
+          Распознавание смешанной казахско-русской речи
+        </h1>
+        <p class="mt-2 text-slate-500 text-sm sm:text-base max-w-3xl">
+          Транскрибация, диаризация и нормализация звонков и голосовых сообщений с автоматическим заполнением карточки Umai CRM — с цитатой-подтверждением для каждого поля.
+        </p>
+      </div>
+      <ul class="flex flex-wrap gap-2 text-xs font-semibold text-slate-600" aria-label="Ключевые характеристики">
+        <li class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white border border-slate-200"><svg class="w-4 h-4 text-blue-600"><use href="#i-cpu"/></svg>Whisper large-v3</li>
+        <li class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white border border-slate-200"><svg class="w-4 h-4 text-blue-600"><use href="#i-phone"/></svg>Телефония 8 кГц</li>
+        <li class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white border border-slate-200"><svg class="w-4 h-4 text-blue-600"><use href="#i-shield"/></svg>On-premise, без облака</li>
+      </ul>
+    </div>
+
+    <!-- Две колонки: 40% / 60%, на мобильных — одна -->
+    <div class="flex flex-col lg:flex-row gap-6">
+
+      <!-- ===== ЛЕВАЯ КОЛОНКА ===== -->
+      <section class="lg:flex-[2] min-w-0 flex flex-col gap-5" aria-label="Управление и загрузка">
+
+        <!-- 1. Аудио -->
+        <div class="card p-5">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <h2 class="font-display font-bold text-base text-slate-900 flex items-center gap-2.5">
+              <span class="inline-grid place-items-center w-6 h-6 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">1</span>
+              Аудиозапись
+            </h2>
+            <span class="mono text-[11px] text-slate-400">.ogg · .mp3 · .wav</span>
+          </div>
+
+          <input id="file-input" type="file" accept=".ogg,.mp3,.wav,audio/ogg,audio/mpeg,audio/wav,audio/x-wav" class="sr-only" tabindex="-1" aria-hidden="true">
+
+          <div id="dz-wrap">
+            <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-describedby="dz-hint">
+              <div class="px-5 py-8 text-center">
+                <span class="dz-icon mx-auto grid place-items-center w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 mb-4">
+                  <svg class="w-7 h-7"><use href="#i-upload"/></svg>
+                </span>
+                <p class="font-display font-bold text-slate-900">Перетащите аудио сюда</p>
+                <p id="dz-hint" class="mt-1 text-sm text-slate-500">или <span class="text-blue-600 font-semibold">выберите файл</span> на компьютере · до 25 МБ</p>
+              </div>
+            </div>
+
+            <div id="file-card" class="hidden items-center gap-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70">
+              <span class="grid place-items-center w-11 h-11 rounded-xl bg-blue-600 text-white flex-none"><svg class="w-5 h-5"><use href="#i-music"/></svg></span>
+              <div class="min-w-0 flex-1">
+                <p id="file-name" class="font-semibold text-sm text-slate-900 truncate">—</p>
+                <p class="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
+                  <span id="file-size" class="mono">—</span>
+                  <span class="w-1 h-1 rounded-full bg-slate-300"></span>
+                  <span id="file-type" class="mono uppercase">—</span>
+                </p>
+              </div>
+              <button id="file-replace" type="button" class="hidden sm:inline-flex h-8 px-3 items-center rounded-lg text-xs font-semibold text-slate-600 hover:bg-white hover:text-slate-900 border border-transparent hover:border-slate-200 transition">Заменить</button>
+              <button id="file-remove" type="button" class="grid place-items-center w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition" aria-label="Удалить файл">
+                <svg class="w-4 h-4"><use href="#i-x"/></svg>
+              </button>
+            </div>
+          </div>
+          <p id="file-error" class="hidden mt-3 items-start gap-2 text-sm text-red-600" role="alert"></p>
+        </div>
+
+        <!-- 2. Параметры инференса -->
+        <div class="card p-5">
+          <h2 class="font-display font-bold text-base text-slate-900 flex items-center gap-2.5 mb-4">
+            <span class="inline-grid place-items-center w-6 h-6 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">2</span>
+            Параметры инференса
+          </h2>
+
+          <div class="space-y-5">
+            <div>
+              <label id="lbl-direction" class="block text-sm font-semibold text-slate-700 mb-2">Направление звонка</label>
+              <div id="dd-direction" class="dd" data-labelledby="lbl-direction"></div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="tag-input" class="block text-sm font-semibold text-slate-700">Словарь центра</label>
+                <span id="tag-count" class="mono text-[11px] text-slate-400">0 / 50</span>
+              </div>
+              <div id="tag-box" class="tag-box">
+                <input id="tag-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Введите слово и нажмите Enter" aria-describedby="tag-help">
+              </div>
+              <p id="tag-help" class="mt-2 text-xs text-slate-500 leading-relaxed">Enter или запятая добавляют слово. Названия курсов, брендов и филиалов повышают точность распознавания специфичных терминов.</p>
+              <div id="tag-suggest" class="mt-2.5 flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Режим работы -->
+        <div class="card p-5">
+          <h2 class="font-display font-bold text-base text-slate-900 flex items-center gap-2.5 mb-4">
+            <span class="inline-grid place-items-center w-6 h-6 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">3</span>
+            Режим работы стенда
+          </h2>
+
+          <fieldset class="grid gap-3">
+            <legend class="sr-only">Режим работы стенда</legend>
+
+            <label class="block">
+              <input type="radio" name="mode" value="offline" class="mode-radio sr-only" checked>
+              <span class="mode-card">
+                <span class="mode-dot" aria-hidden="true"></span>
+                <span class="min-w-0">
+                  <span class="flex flex-wrap items-center gap-x-2 gap-y-1 font-display font-bold text-sm text-slate-900">
+                    <svg class="w-4 h-4 text-amber-500"><use href="#i-bolt"/></svg>Offline Preset Mode
+                    <span class="whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-100 rounded-full px-2 py-0.5">по умолчанию</span>
+                  </span>
+                  <span class="block mt-1 text-xs text-slate-500 leading-relaxed">Готовые ответы движка без сети. Для показа заказчику — работает даже без бэкенда.</span>
+                </span>
+              </span>
+            </label>
+
+            <label class="block">
+              <input type="radio" name="mode" value="live" class="mode-radio sr-only">
+              <span class="mode-card">
+                <span class="mode-dot" aria-hidden="true"></span>
+                <span class="min-w-0">
+                  <span class="flex items-center gap-2 font-display font-bold text-sm text-slate-900">
+                    <svg class="w-4 h-4 text-emerald-600"><use href="#i-server"/></svg>Live GPU Mode
+                  </span>
+                  <span class="block mt-1 text-xs text-slate-500 leading-relaxed">Реальные POST-запросы к вашему GPU-серверу (например, через Cloudflare Tunnel).</span>
+                </span>
+              </span>
+            </label>
+          </fieldset>
+
+          <!-- Панель Offline: выбор пресета -->
+          <div id="panel-offline" class="reveal is-open allow-overflow">
+            <div>
+              <div class="pt-4 px-0.5 pb-0.5">
+                <label id="lbl-preset" class="block text-sm font-semibold text-slate-700 mb-2">Демо-сценарий (пресет ответа)</label>
+                <div id="dd-preset" class="dd" data-labelledby="lbl-preset"></div>
+                <p class="mt-2.5 flex items-start gap-2 text-xs text-slate-500 leading-relaxed">
+                  <svg class="w-4 h-4 mt-px flex-none text-slate-400"><use href="#i-info"/></svg>
+                  <span id="offline-note">Аудио не обрабатывается: после «обработки» показывается выбранный пресет. Файл загружать не обязательно.</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Панель Live: URL -->
+          <div id="panel-live" class="reveal allow-overflow">
+            <div>
+              <div class="pt-4 px-0.5 pb-0.5">
+                <label for="live-url" class="block text-sm font-semibold text-slate-700 mb-2">URL GPU-сервера</label>
+                <div class="flex gap-2">
+                  <div class="relative flex-1 min-w-0">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"><use href="#i-link"/></svg>
+                    <input id="live-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" class="field-input mono !pl-10 !text-[13px]" placeholder="https://your-tunnel.trycloudflare.com">
+                  </div>
+                  <button id="live-ping" type="button" class="h-11 px-4 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:border-slate-400 hover:bg-slate-50 transition flex-none">Проверить</button>
+                </div>
+                <p id="live-status" class="mt-2.5 flex items-start gap-2 text-xs text-slate-500 leading-relaxed">
+                  <svg class="w-4 h-4 mt-px flex-none text-slate-400"><use href="#i-info"/></svg>
+                  <span>Запрос: <span class="mono text-slate-700">POST {URL}/v1/transcribe</span> (multipart: file, direction, vocabulary). Для Vercel нужен HTTPS-адрес.</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Запуск -->
+        <div>
+          <button id="btn-run" type="button" class="btn-run">
+            <svg id="run-icon" class="w-5 h-5"><use href="#i-play"/></svg>
+            <svg id="run-spinner" class="w-5 h-5 animate-spin hidden"><use href="#i-spinner"/></svg>
+            <span id="run-label">Запустить распознавание</span>
+          </button>
+          <p id="run-hint" class="mt-3 text-center text-xs text-slate-500"></p>
+        </div>
+      </section>
+
+      <!-- ===== ПРАВАЯ КОЛОНКА ===== -->
+      <section id="results" class="lg:flex-[3] min-w-0 scroll-mt-24" aria-label="Результаты распознавания">
+        <div class="card">
+          <!-- Табы -->
+          <div class="px-5 sm:px-6 border-b border-slate-200 overflow-x-auto no-scrollbar rounded-t-2xl">
+            <div class="flex min-w-max" role="tablist" aria-label="Результаты">
+              <button id="tab-transcript" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-transcript" data-tab="transcript">
+                <svg class="w-[18px] h-[18px]"><use href="#i-chat"/></svg>Транскрибация &amp; Диаризация
+              </button>
+              <button id="tab-crm" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-crm" data-tab="crm" tabindex="-1">
+                <svg class="w-[18px] h-[18px]"><use href="#i-clipboard"/></svg>Извлечённые данные CRM
+              </button>
+              <button id="tab-metrics" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-metrics" data-tab="metrics" tabindex="-1">
+                <svg class="w-[18px] h-[18px]"><use href="#i-chart"/></svg>Метрики Benchmarks
+              </button>
+            </div>
+          </div>
+
+          <!-- Мета-строка результата -->
+          <div id="result-meta" class="hidden px-5 sm:px-6 py-3 border-b border-slate-100 bg-slate-50/70 flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500"></div>
+
+          <!-- Панели -->
+          <div class="p-5 sm:p-6">
+            <div id="panel-transcript" role="tabpanel" aria-labelledby="tab-transcript" class="tab-panel"></div>
+            <div id="panel-crm" role="tabpanel" aria-labelledby="tab-crm" class="tab-panel hidden"></div>
+            <div id="panel-metrics" role="tabpanel" aria-labelledby="tab-metrics" class="tab-panel hidden"></div>
+          </div>
+
+          <!-- Сырой JSON -->
+          <div id="json-wrap" class="hidden border-t border-slate-200 rounded-b-2xl">
+            <div class="flex items-center justify-between gap-3 px-5 sm:px-6 h-12">
+              <button id="json-toggle" type="button" class="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-slate-900 whitespace-nowrap" aria-expanded="false" aria-controls="json-body">
+                <svg class="w-4 h-4 text-slate-400 transition-transform" id="json-chev"><use href="#i-chevron"/></svg>
+                Ответ API <span class="mono text-xs font-medium text-slate-400 hidden sm:inline">application/json</span>
+              </button>
+              <button id="json-copy" type="button" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+                <svg class="w-4 h-4"><use href="#i-copy"/></svg><span id="json-copy-label">Копировать</span>
+              </button>
+            </div>
+            <div id="json-body" class="hidden px-5 sm:px-6 pb-5">
+              <div class="max-h-[26rem] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-4"><pre id="json-pre" class="json-view"></pre></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white/60">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Umai CRM — ASR Engine MVP · Astana Hub</span>
+      <span>Демонстрационный стенд: ответы Offline Preset Mode — имитация, не результат реального инференса.</span>
+    </div>
+  </footer>
+
+  <div id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript><p style="padding:2rem;text-align:center;font-family:sans-serif">Для работы стенда необходим JavaScript.</p></noscript>
+  <script src="js/app.js"></script>
+</body>
+</html>
