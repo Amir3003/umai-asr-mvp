@@ -622,6 +622,9 @@
     showNorm: true,
     logLines: [],
     jsonOpen: false,
+    source: 'real',            // 'real' (реальный прогон run_eval.py) | 'preset' (демо-пресет)
+    report: null,              // data/metrics_report.json (simulated:false)
+    real: {},                  // data/real_samples.json: preset.id -> образец
   };
 
   const el = {
@@ -664,6 +667,22 @@
     jsonPre: $('#json-pre'),
     jsonCopy: $('#json-copy'),
     jsonCopyLabel: $('#json-copy-label'),
+    player: $('#player-card'),
+    audio: $('#audio'),
+    plToggle: $('#pl-toggle'),
+    plPlay: $('#pl-icon-play'),
+    plPause: $('#pl-icon-pause'),
+    plTitle: $('#pl-title'),
+    plSr: $('#pl-sr'),
+    plReal: $('#pl-real'),
+    plCur: $('#pl-cur'),
+    plDur: $('#pl-dur'),
+    plSeek: $('#pl-seek'),
+    plDl: $('#pl-dl'),
+    plDlLabel: $('#pl-dl-label'),
+    plError: $('#pl-error'),
+    sourceSwitch: $('#source-switch'),
+    footerNote: $('#footer-note'),
   };
 
   /* ---- Dropdown'ы и теги ------------------------------------------------------ */
@@ -676,7 +695,7 @@
   const ddPreset = createDropdown($('#dd-preset'), {
     options: PRESETS.map((p, i) => ({ value: i, label: p.title, description: p.subtitle, icon: p.icon })),
     value: state.presetIndex,
-    onChange: (v) => { state.presetIndex = v; updateRunHint(); },
+    onChange: (v) => { state.presetIndex = v; refreshSourceUI(); updatePlayer(); updateRunHint(); },
   });
 
   createTagInput({
@@ -718,6 +737,7 @@
     showFileError(null);
     state.file = file;
     paintFile();
+    updatePlayer();
     updateRunHint();
   }
 
@@ -726,6 +746,7 @@
     el.fileInput.value = '';
     showFileError(null);
     paintFile();
+    updatePlayer();
     updateRunHint();
   }
 
@@ -799,6 +820,7 @@
     el.modePillText.textContent = live ? 'Live GPU' : 'Offline Preset';
     if (live) closeAllDropdowns();
     updateNavApi();
+    updatePlayer();
     updateRunHint();
   }
 
@@ -810,10 +832,15 @@
   function updateRunHint() {
     let text;
     if (state.mode === 'offline') {
-      text = `Offline Preset Mode · будет показан пресет «${PRESETS[state.presetIndex].title}»`;
-      $('#offline-note').textContent = state.file
-        ? 'Загруженный файл в этом режиме не анализируется — показывается выбранный пресет ответа движка.'
-        : 'Аудио не обрабатывается: после «обработки» показывается выбранный пресет. Файл загружать не обязательно.';
+      const real = useReal() ? realFor() : null;
+      text = real
+        ? `Offline Preset Mode · будет показан реальный прогон «${PRESETS[state.presetIndex].title}»`
+        : `Offline Preset Mode · будет показан пресет «${PRESETS[state.presetIndex].title}»`;
+      $('#offline-note').textContent = real
+        ? `Реальный прогон: аудио и транскрибация получены скриптом run_eval.py${real._gpu ? ` (${real._gpu})` : ''}. Загруженный файл в этом режиме не анализируется.`
+        : state.file
+          ? 'Загруженный файл в этом режиме не анализируется — показывается выбранный пресет ответа движка.'
+          : 'Аудио не обрабатывается: после «обработки» показывается выбранный пресет. Файл загружать не обязательно.';
     } else {
       const base = normalizeBaseUrl(el.liveUrl.value);
       if (!state.file) text = 'Для Live GPU Mode загрузите аудиофайл и укажите URL сервера';
@@ -875,6 +902,154 @@
   }
 
   /* ======================================================================
+     4a. РЕАЛЬНЫЕ ДАННЫЕ БЕНЧМАРКА И АУДИОПЛЕЕР
+         data/metrics_report.json, data/real_samples.json и assets/audio/*.wav
+         создаёт backend/benchmark/run_eval.py. Если файлов нет — работают демо-пресеты.
+     ====================================================================== */
+  function realFor() {
+    return state.real[PRESETS[state.presetIndex].id] || null;
+  }
+  const useReal = () => state.mode === 'offline' && state.source === 'real' && !!realFor();
+
+  async function fetchJson(path) {
+    try {
+      const res = await fetch(path, { cache: 'no-cache' });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) {
+      return null; // нет файла, file:// или битый JSON — остаёмся на демо-пресетах
+    }
+  }
+
+  async function loadRealData() {
+    const [report, samples] = await Promise.all([fetchJson('data/metrics_report.json'), fetchJson('data/real_samples.json')]);
+    if (report && report.simulated === false && report.metrics) state.report = report;
+    if (samples && samples.simulated === false && Array.isArray(samples.samples)) {
+      samples.samples.forEach((smp) => {
+        if (smp && typeof smp.audio === 'string' && Array.isArray(smp.segments) && PRESETS.some((p) => p.id === smp.preset)) {
+          state.real[smp.preset] = { ...smp, _gpu: samples.gpu, _model: samples.model };
+        }
+      });
+    }
+    renderMetrics();
+    refreshSourceUI();
+    updatePlayer();
+    updateRunHint();
+    if (state.report && state.report.gpu) {
+      el.footerNote.textContent = `Метрики и аудиообразцы — реальный прогон (${state.report.gpu.label}); поля CRM — только в демо-пресетах.`;
+    }
+  }
+
+  function refreshSourceUI() {
+    el.sourceSwitch.classList.toggle('hidden', !realFor());
+    $$('[data-source]', el.sourceSwitch).forEach((b) => b.setAttribute('aria-checked', String(b.dataset.source === state.source)));
+  }
+  el.sourceSwitch.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-source]');
+    if (!b) return;
+    state.source = b.dataset.source;
+    refreshSourceUI();
+    updatePlayer();
+    updateRunHint();
+  });
+
+  /* ---- Плеер ---- */
+  let plKey = '';
+  let plObjectUrl = null;
+  let plSeeking = false;
+  const fmtClock = (t) => (Number.isFinite(t) ? fmtTime(t) : '00:00');
+
+  function plError(msg) {
+    el.plError.textContent = msg || '';
+    el.plError.classList.toggle('hidden', !msg);
+  }
+
+  function paintPlayState() {
+    const playing = !el.audio.paused && !el.audio.ended;
+    el.plPlay.classList.toggle('hidden', playing);
+    el.plPause.classList.toggle('hidden', !playing);
+    el.plToggle.setAttribute('aria-label', playing ? 'Пауза' : 'Воспроизвести');
+  }
+
+  function paintProgress() {
+    const dur = el.audio.duration;
+    const ratio = Number.isFinite(dur) && dur > 0 ? Math.min(1, el.audio.currentTime / dur) : 0;
+    el.plSeek.value = String(Math.round(ratio * 1000));
+    el.plSeek.style.setProperty('--p', `${ratio * 100}%`);
+    el.plCur.textContent = fmtClock(el.audio.currentTime);
+  }
+
+  function updatePlayer() {
+    let info = null;
+    if (useReal()) {
+      const smp = realFor();
+      info = { key: `real:${smp.audio}`, url: smp.audio, title: PRESETS[state.presetIndex].title, sr: smp.sample_rate_hz, real: true, name: smp.audio.split('/').pop() };
+    } else if (state.mode === 'live' && state.file) {
+      const f = state.file;
+      info = { key: `file:${f.name}:${f.size}:${f.lastModified}`, file: f, title: f.name, sr: null, real: false, name: f.name };
+    }
+    const key = info ? info.key : '';
+    if (key === plKey) return;
+    plKey = key;
+
+    el.audio.pause();
+    el.audio.removeAttribute('src');
+    if (plObjectUrl) { URL.revokeObjectURL(plObjectUrl); plObjectUrl = null; }
+    plError('');
+    if (!info) {
+      el.player.classList.add('hidden');
+      el.audio.load();
+      return;
+    }
+    let url = info.url;
+    if (info.file) { plObjectUrl = URL.createObjectURL(info.file); url = plObjectUrl; }
+    el.audio.src = url;
+    el.audio.load();
+
+    el.plTitle.textContent = info.title;
+    el.plTitle.title = info.title;
+    el.plReal.classList.toggle('hidden', !info.real);
+    if (info.sr) {
+      const tel = info.sr <= 8000;
+      el.plSr.textContent = `${info.sr / 1000} kHz${tel ? ' · телефония' : ''}`;
+      el.plSr.className = `flex-none badge ${tel ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`;
+    } else {
+      el.plSr.className = 'hidden';
+    }
+    el.plDl.href = url;
+    el.plDl.setAttribute('download', info.name);
+    el.plDlLabel.textContent = (extOf(info.name) || 'wav').toUpperCase();
+    el.plDur.textContent = '00:00';
+    paintProgress();
+    paintPlayState();
+    el.player.classList.remove('hidden');
+  }
+
+  el.plToggle.addEventListener('click', async () => {
+    if (!el.audio.getAttribute('src')) return;
+    if (el.audio.paused) {
+      try { await el.audio.play(); plError(''); }
+      catch (_) { plError('Браузер не смог воспроизвести этот файл.'); }
+    } else {
+      el.audio.pause();
+    }
+  });
+  el.audio.addEventListener('loadedmetadata', () => { el.plDur.textContent = fmtClock(el.audio.duration); });
+  el.audio.addEventListener('timeupdate', () => { if (!plSeeking) paintProgress(); });
+  ['play', 'pause', 'ended'].forEach((ev) => el.audio.addEventListener(ev, () => { paintPlayState(); if (ev === 'ended') paintProgress(); }));
+  el.audio.addEventListener('error', () => {
+    if (el.audio.getAttribute('src')) plError('Не удалось загрузить аудиофайл. Если вы запускаете стенд из файловой системы, откройте его через веб-сервер.');
+  });
+  el.plSeek.addEventListener('pointerdown', () => { plSeeking = true; });
+  el.plSeek.addEventListener('input', () => {
+    const dur = el.audio.duration;
+    if (!Number.isFinite(dur) || dur <= 0) return;
+    el.audio.currentTime = (Number(el.plSeek.value) / 1000) * dur;
+    paintProgress();
+  });
+  ['pointerup', 'change', 'blur'].forEach((ev) => el.plSeek.addEventListener(ev, () => { plSeeking = false; }));
+
+  /* ======================================================================
      5. ЗАПУСК РАСПОЗНАВАНИЯ
      ====================================================================== */
   function setRunButton(loading) {
@@ -904,6 +1079,26 @@
     for (let i = 0; i < PIPELINE_LOG.length; i++) {
       appendLog(PIPELINE_LOG[i], performance.now() - t0);
       await sleep(step);
+    }
+    const real = useReal() ? realFor() : null;
+    if (real) {
+      return {
+        sourceName: real.audio.split('/').pop(),
+        data: {
+          job_id: `job_${randHex(12)}`,
+          status: 'completed',
+          direction: state.direction,
+          vocabulary: state.tags.slice(),
+          created_at: new Date().toISOString(),
+          no_speech: !!real.no_speech,
+          message: real.message || null,
+          segments: clone(real.segments),
+          entities: null,
+          crm_skipped: true, // реальный бенчмарк оценивает ASR; извлечение CRM в нём не выполнялось
+          meta: real.meta ? clone(real.meta) : null,
+          real: { reference: real.reference, baseline: real.baseline, cascade: real.cascade, gpu: real._gpu, model: real._model, condition: real.condition, sample_id: real.sample_id },
+        },
+      };
     }
     const resp = clone(preset.response);
     Object.assign(resp, {
@@ -1214,6 +1409,46 @@
       .map(([lang, d]) => ({ lang, pct: (d / total) * 100 }));
   }
 
+  function noSpeechBaselineHtml(r) {
+    if (!r.real || !r.real.baseline) return '';
+    const bt = (r.real.baseline.text || '').trim();
+    return bt
+      ? `<div class="mt-5 mx-auto max-w-lg rounded-xl border border-red-200 bg-red-50/70 p-4 text-left">
+           <p class="text-[11px] font-bold uppercase tracking-[.12em] text-red-700">Без каскада (baseline Whisper)</p>
+           <p class="mt-1.5 text-sm text-slate-800">Выдал бы в CRM текст: <span class="font-semibold">«${escapeHtml(bt)}»</span></p>
+         </div>`
+      : `<div class="mt-5 mx-auto max-w-lg rounded-xl border border-slate-200 bg-white p-4 text-left">
+           <p class="text-[11px] font-bold uppercase tracking-[.12em] text-slate-500">Без каскада (baseline Whisper)</p>
+           <p class="mt-1.5 text-sm text-slate-700">На этой записи baseline тоже промолчал — подробности в разделе метрик.</p>
+         </div>`;
+  }
+
+  function realInfoHtml(r) {
+    const x = r.real;
+    if (!x) return '';
+    const b = x.baseline || {};
+    const c = x.cascade || {};
+    const fmt = (v) => (typeof v === 'number' ? `${v.toFixed(1)}%` : '—');
+    const row = (label, text, wer) => `
+      <div>
+        <p class="flex items-center justify-between gap-3 text-[11px] font-bold uppercase tracking-[.1em] text-slate-500"><span>${label}</span>${wer ? `<span class="mono normal-case tracking-normal font-semibold text-slate-700">WER ${wer}</span>` : ''}</p>
+        <p class="mt-1 text-sm text-slate-800 leading-relaxed break-words">${text ? escapeHtml(text) : '<span class="text-slate-400">— пусто</span>'}</p>
+      </div>`;
+    return `
+      <details class="mb-5 rounded-xl border border-slate-200 bg-slate-50/70">
+        <summary class="flex items-center justify-between gap-3 px-4 min-h-[2.75rem] text-sm font-semibold text-slate-700">
+          <span class="inline-flex items-center gap-2">${icon('shield', 'w-4 h-4 text-emerald-600')}Сверка с эталоном FLEURS</span>
+          <span class="flex items-center gap-3 text-xs font-medium text-slate-500"><span class="hidden sm:inline">каскад ${fmt(c.wer_pct)} · baseline ${fmt(b.wer_pct)}</span>${icon('chevron', 'w-4 h-4 sum-chev')}</span>
+        </summary>
+        <div class="px-4 pb-4 space-y-3.5">
+          ${row('Эталон', x.reference, '')}
+          ${row('Наш каскад (Silero VAD + маска kk/ru)', c.text, fmt(c.wer_pct))}
+          ${row('Baseline (Whisper без VAD)', b.text, fmt(b.wer_pct))}
+          <p class="text-[11px] text-slate-400 leading-relaxed">Реальные данные: числа не нормализуются (ITN), диаризация не применялась — единственный говорящий показан как «Клиент».</p>
+        </div>
+      </details>`;
+  }
+
   function renderTranscript() {
     const p = el.pTranscript;
     if (state.status === 'idle') { p.innerHTML = placeholderHtml('idle', 'transcript'); return; }
@@ -1229,6 +1464,7 @@
           <p class="text-[11px] font-bold uppercase tracking-[.14em] text-amber-700">Защита от галлюцинаций сработала</p>
           <h3 class="mt-2 font-display font-extrabold text-xl sm:text-2xl text-slate-900 leading-snug">${escapeHtml(r.message || 'Речь не обнаружена. Whisper large-v3 отфильтрован каскадом VAD.')}</h3>
           <p class="mt-3 mx-auto max-w-lg text-sm text-slate-600 leading-relaxed">В записи только тишина, гудки АТС или шум. Распознавание не запускалось, поэтому ложный текст не попадёт в CRM.</p>
+          ${noSpeechBaselineHtml(r)}
           <dl class="mt-6 grid grid-cols-3 gap-3 max-w-md mx-auto text-left">
             <div class="rounded-xl bg-white border border-amber-100 p-3"><dt class="text-[11px] text-slate-500">Доля речи (VAD)</dt><dd class="mono font-semibold text-slate-900 mt-1">${vad}</dd></div>
             <div class="rounded-xl bg-white border border-amber-100 p-3"><dt class="text-[11px] text-slate-500">Реплик</dt><dd class="mono font-semibold text-slate-900 mt-1">0</dd></div>
@@ -1270,6 +1506,7 @@
         </div>
       </div>
 
+      ${realInfoHtml(r)}
       <div id="chat-list" class="flex flex-col gap-4 lg:max-h-[680px] lg:overflow-y-auto lg:pr-2 pb-1"></div>`;
     renderChat();
 
@@ -1347,6 +1584,17 @@
       return;
     }
 
+    if (r.crm_skipped) {
+      p.innerHTML = `
+        <div class="py-10 text-center">
+          <span class="mx-auto grid place-items-center w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 mb-5">${icon('clipboard', 'w-8 h-8')}</span>
+          <h3 class="font-display font-bold text-lg text-slate-900">Для реальной записи CRM не извлекалась</h3>
+          <p class="mt-2 mx-auto max-w-md text-sm text-slate-500 leading-relaxed">Реальный бенчмарк оценивает распознавание речи. Поля CRM с цитатами показываются на демо-пресете этого сценария.</p>
+          <button type="button" data-action="use-preset-source" class="mt-6 h-10 px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition">Показать демо-пресет</button>
+        </div>`;
+      return;
+    }
+
     const fields = CRM_FIELDS.map((d) => ({ def: d, field: getField(r.entities, d.key) }));
     const filledCount = fields.filter((f) => f.field.value).length;
     p.innerHTML = `
@@ -1405,7 +1653,7 @@
   });
 
   /* ---- Вкладка 3: метрики ТЗ -------------------------------------------------------------------- */
-  function renderMetrics() {
+  function renderMetricsDemo() {
     el.pMetrics.innerHTML = `
       <div class="mb-5">
         <h3 class="font-display font-bold text-lg text-slate-900">Целевые показатели приёмки</h3>
@@ -1451,6 +1699,163 @@
       </div>`;
   }
 
+  /* ---- Вкладка 3 (реальные данные): метрики run_eval.py ----------------------------------- */
+  const fmtPct = (v, d = 1) => (typeof v === 'number' ? `${v.toFixed(d)}%` : '—');
+  const fmtNum = (v, d = 2) => (typeof v === 'number' ? v.toFixed(d) : '—');
+
+  function renderMetricsReal(rep) {
+    const m = rep.metrics || {};
+    const cmp = rep.comparison || {};
+    const base = cmp.baseline || {};
+    const casc = cmp.cascade || {};
+    const ds = rep.dataset || {};
+    const gpu = rep.gpu || {};
+    const onGpu = gpu.device === 'cuda';
+    const badge = `Замер на ${onGpu ? 'GPU' : 'CPU'}: ${gpu.label || '—'} (${gpu.compute_type || '—'})`;
+
+    const cards = [
+      { short: 'WER', title: 'Голосовые', thr: 18, val: m.wer_voice_pct, desc: `${ds.voice_16khz_files ?? '—'} записей FLEURS, 16 кГц, казахский + русский` },
+      { short: 'WER', title: 'Звонки 8 кГц', thr: 28, val: m.wer_telephony_8khz_pct, desc: `${ds.telephony_8khz_files ?? '—'} записей, ресэмплинг 8 кГц и полоса 300–3400 Гц` },
+      { short: 'DER', title: 'Диаризация', thr: 15, val: null, na: true, desc: 'Не измерялся: диаризация вне рамок этого бенчмарка' },
+      { short: 'Галлюцинации', title: 'Шум / Гудки', thr: 1, val: m.hallucination_rate_cascade_pct, desc: `${casc.hallucinated_files ?? '—'} из ${casc.no_speech_files ?? '—'} записей без речи (шум -45 dB, гудки 425 Гц)` },
+    ];
+    const cardHtml = cards.map((c, i) => {
+      const st = c.na || typeof c.val !== 'number' ? 'na' : c.val < c.thr ? 'pass' : 'fail';
+      const look = {
+        pass: { accent: 'bg-emerald-500', pill: 'bg-emerald-50 border-emerald-200 text-emerald-700', dot: 'bg-emerald-500', text: 'Выполнено', bar: '#10B981', ic: 'check' },
+        fail: { accent: 'bg-red-500', pill: 'bg-red-50 border-red-200 text-red-700', dot: 'bg-red-500', text: 'Не выполнено', bar: '#EF4444', ic: 'x' },
+        na: { accent: 'bg-slate-300', pill: 'bg-slate-50 border-slate-200 text-slate-500', dot: 'bg-slate-400', text: 'Не измерялся', bar: '#CBD5E1', ic: 'minus' },
+      }[st];
+      const fill = st === 'na' ? 0 : Math.min(100, (c.val / c.thr) * 100);
+      return `
+        <div class="relative rounded-2xl border border-slate-200 bg-white p-5 overflow-hidden" style="animation:fade-up .35s ease both;animation-delay:${i * 60}ms">
+          <span class="absolute inset-y-0 left-0 w-1 ${look.accent}" aria-hidden="true"></span>
+          <div class="flex items-start justify-between gap-3">
+            <span class="text-xs font-bold uppercase tracking-[.1em] text-slate-500">${c.short} · ${c.title}</span>
+            <span class="inline-flex items-center gap-1.5 h-6 pl-1.5 pr-2.5 rounded-full border text-[11px] font-bold whitespace-nowrap ${look.pill}">
+              <span class="grid place-items-center w-4 h-4 rounded-full ${look.dot} text-white">${icon(look.ic, 'w-2.5 h-2.5')}</span>${look.text}
+            </span>
+          </div>
+          <p class="mt-3 font-display font-extrabold text-4xl tracking-tight text-slate-900">${st === 'na' ? '—' : fmtPct(c.val)}</p>
+          <p class="mt-1 text-xs text-slate-500">Цель ТЗ: <span class="mono font-semibold text-slate-700">&lt; ${c.thr}%</span></p>
+          <div class="metric-bar mt-3" aria-hidden="true"><span style="width:${fill}%;background:${look.bar}"></span></div>
+          <p class="mt-3 text-xs text-slate-500 leading-relaxed">${c.desc}</p>
+        </div>`;
+    }).join('');
+
+    /* --- Baseline vs. Наш каскад --- */
+    const rows = [
+      { label: 'WER · голос 16 кГц', b: base.wer_voice_pct, c: casc.wer_voice_pct, unit: '%', pp: true },
+      { label: 'CER · голос 16 кГц', b: base.cer_voice_pct, c: casc.cer_voice_pct, unit: '%', pp: true },
+      { label: 'WER · телефония 8 кГц', b: base.wer_telephony_8khz_pct, c: casc.wer_telephony_8khz_pct, unit: '%', pp: true },
+      { label: 'Галлюцинации на записях без речи', b: base.hallucination_rate_pct, c: casc.hallucination_rate_pct, unit: '%', pp: true,
+        extra: `${base.hallucinated_files ?? '—'}/${base.no_speech_files ?? '—'} → ${casc.hallucinated_files ?? '—'}/${casc.no_speech_files ?? '—'} файлов` },
+      { label: 'p95 latency', b: base.p95_latency_sec, c: casc.p95_latency_sec, unit: ' с', pp: false },
+    ];
+    const rowHtml = rows.map((r) => {
+      const max = Math.max(r.b || 0, r.c || 0, r.unit === '%' ? 1 : 0.001);
+      const w = (v) => (typeof v === 'number' ? Math.max(1.5, (v / max) * 100) : 0);
+      const val = (v) => (r.unit === '%' ? fmtPct(v) : `${fmtNum(v)}${r.unit}`);
+      let chip = '';
+      if (typeof r.b === 'number' && typeof r.c === 'number') {
+        const d = +(r.c - r.b).toFixed(2);
+        const unit = r.pp ? ' п.п.' : ' с';
+        chip = d < 0 ? `<span class="mono text-[11px] font-semibold px-2 h-6 inline-flex items-center rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">−${Math.abs(d)}${unit}</span>`
+          : d > 0 ? `<span class="mono text-[11px] font-semibold px-2 h-6 inline-flex items-center rounded-full bg-amber-50 text-amber-700 border border-amber-200">+${d}${unit}</span>`
+          : '<span class="mono text-[11px] font-semibold px-2 h-6 inline-flex items-center rounded-full bg-slate-100 text-slate-600 border border-slate-200">без изменений</span>';
+      }
+      return `
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0"><p class="text-sm font-semibold text-slate-900">${r.label}</p>${r.extra ? `<p class="mt-0.5 mono text-[11px] text-slate-500">${r.extra}</p>` : ''}</div>
+            ${chip}
+          </div>
+          <div class="mt-3 space-y-2">
+            <div class="flex items-center gap-3"><span class="w-24 flex-none text-[11px] font-medium text-slate-500">Baseline</span><div class="cmp-bar flex-1"><span style="width:${w(r.b)}%;background:#94A3B8"></span></div><span class="w-16 flex-none text-right mono text-xs text-slate-600">${val(r.b)}</span></div>
+            <div class="flex items-center gap-3"><span class="w-24 flex-none text-[11px] font-semibold text-blue-700">Наш каскад</span><div class="cmp-bar flex-1"><span style="width:${w(r.c)}%;background:#2563EB"></span></div><span class="w-16 flex-none text-right mono text-xs font-semibold text-slate-900">${val(r.c)}</span></div>
+          </div>
+        </div>`;
+    }).join('');
+
+    const hb = base.hallucination_rate_pct;
+    const hc = casc.hallucination_rate_pct;
+    let callout;
+    if (typeof hb === 'number' && typeof hc === 'number') {
+      const files = `${base.hallucinated_files}/${base.no_speech_files} → ${casc.hallucinated_files}/${casc.no_speech_files} файлов`;
+      callout = hb > hc
+        ? { tone: 'emerald', title: `Галлюцинации снижены с ${fmtPct(hb)} до ${fmtPct(hc)}`, text: `Каскад Silero VAD отсекает тишину и гудки АТС до запуска Whisper (${files}).` }
+        : hb === hc
+          ? { tone: 'slate', title: `Галлюцинации: ${fmtPct(hb)} у обоих конвейеров`, text: `На этой выборке baseline не ошибался на записях без речи (${files}); выигрыш каскада здесь не проявился.` }
+          : { tone: 'amber', title: `Галлюцинации каскада выше baseline: ${fmtPct(hc)} против ${fmtPct(hb)}`, text: `Результат нужно разобрать по записям (${files}).` };
+    }
+    const tone = { emerald: 'border-emerald-200 bg-emerald-50/70 text-emerald-800', slate: 'border-slate-200 bg-slate-50 text-slate-700', amber: 'border-amber-200 bg-amber-50 text-amber-800' };
+
+    /* --- по языкам --- */
+    const langName = { kk: 'Казахский', ru: 'Русский' };
+    const condName = { voice_16khz: '16 кГц', telephony_8khz: '8 кГц' };
+    const langRows = Object.entries(rep.by_language || {}).map(([k, v]) => {
+      const [lang, ...rest] = k.split('_');
+      const cond = rest.join('_');
+      return `<tr><td>${langName[lang] || lang} · ${condName[cond] || cond}</td><td class="num">${v.files}</td><td class="num">${fmtPct(v.baseline && v.baseline.wer_pct)}</td><td class="num font-semibold">${fmtPct(v.cascade && v.cascade.wer_pct)}</td><td class="num">${fmtPct(v.baseline && v.baseline.cer_pct)}</td><td class="num font-semibold">${fmtPct(v.cascade && v.cascade.cer_pct)}</td></tr>`;
+    }).join('');
+
+    const dateStr = rep.generated_at ? new Date(rep.generated_at).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+    const eng = rep.engine || {};
+    const hw = [
+      ['Видеокарта', gpu.name_detected || gpu.label || '—'],
+      ['Пик VRAM', typeof gpu.peak_vram_used_gb === 'number' ? `${fmtNum(gpu.peak_vram_used_gb)} / ${fmtNum(gpu.vram_total_gb, 1)} ГБ (лимит ${gpu.safety_limits ? gpu.safety_limits.max_vram_gb : 7} ГБ)` : '—'],
+      ['Пик температуры', typeof gpu.peak_temp_c === 'number' ? `${gpu.peak_temp_c} °C (лимит ${gpu.safety_limits ? gpu.safety_limits.max_temp_c : 83} °C)` : 'не измерялась'],
+      ['Движок', `${eng.model || '—'} · ${eng.library || ''}`],
+      ['VAD / маска языка', `${eng.vad || '—'} · ${(eng.language_masking || []).join(', ')}`],
+      ['Режим', `batch_size=${eng.batch_size ?? 1}, beam_size=${eng.beam_size ?? 5}`],
+    ];
+
+    el.pMetrics.innerHTML = `
+      <div class="mb-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <h3 class="font-display font-bold text-lg text-slate-900">Результаты приёмочных испытаний</h3>
+          <span class="inline-flex items-center gap-2 h-8 pl-2 pr-3 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+            <span class="grid place-items-center w-5 h-5 rounded-full bg-emerald-500 text-white">${icon('check', 'w-3 h-3')}</span>${escapeHtml(badge)}
+          </span>
+        </div>
+        <p class="mt-2 text-xs text-slate-500 leading-relaxed">Реальный прогон ТЗ §8.1: ${ds.total_files ?? '—'} записей (${ds.speech_files ?? '—'} речи Google FLEURS + ${ds.no_speech_files ?? '—'} без речи), последовательная обработка${dateStr ? ` · ${escapeHtml(dateStr)}` : ''}.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">${cardHtml}</div>
+
+      <div class="mt-8">
+        <h4 class="font-display font-bold text-sm text-slate-900 mb-3">Baseline vs. Наш каскад <span class="font-medium text-slate-500">(Silero VAD + маска языков kk/ru)</span></h4>
+        ${callout ? `<div class="mb-3 rounded-xl border p-4 ${tone[callout.tone]}"><p class="font-display font-bold text-sm">${callout.title}</p><p class="mt-1 text-xs leading-relaxed opacity-90">${callout.text}</p></div>` : ''}
+        <div class="grid gap-3">${rowHtml}</div>
+      </div>
+
+      ${langRows ? `
+      <div class="mt-8">
+        <h4 class="font-display font-bold text-sm text-slate-900 mb-3">По языкам и каналам</h4>
+        <div class="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+          <table class="data-table"><thead><tr><th>Подвыборка</th><th class="num">Файлов</th><th class="num">WER base</th><th class="num">WER каскад</th><th class="num">CER base</th><th class="num">CER каскад</th></tr></thead><tbody>${langRows}</tbody></table>
+        </div>
+      </div>` : ''}
+
+      <div class="mt-8">
+        <h4 class="font-display font-bold text-sm text-slate-900 mb-3">Оборудование и защита GPU</h4>
+        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          ${hw.map(([k, v]) => `<div><dt class="text-[11px] font-bold uppercase tracking-[.1em] text-slate-500">${k}</dt><dd class="mt-0.5 text-sm text-slate-800 break-words">${escapeHtml(v)}</dd></div>`).join('')}
+        </dl>
+      </div>
+
+      ${Array.isArray(rep.limitations) && rep.limitations.length ? `
+      <details class="mt-5 rounded-xl border border-slate-200 bg-white">
+        <summary class="flex items-center justify-between gap-3 px-4 min-h-[2.75rem] text-sm font-semibold text-slate-700"><span class="inline-flex items-center gap-2">${icon('info', 'w-4 h-4 text-slate-400')}Ограничения методики</span>${icon('chevron', 'w-4 h-4 text-slate-400 sum-chev')}</summary>
+        <ul class="px-4 pb-4 space-y-2 text-xs text-slate-600 leading-relaxed list-disc pl-8">${rep.limitations.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>
+      </details>` : ''}`;
+  }
+
+  function renderMetrics() {
+    if (state.report && state.report.simulated === false) renderMetricsReal(state.report);
+    else renderMetricsDemo();
+  }
+
   /* ---- Мета-строка и JSON ------------------------------------------------------------------------- */
   function renderMeta() {
     const box = el.resultMeta;
@@ -1464,6 +1869,7 @@
     const m = r.meta || {};
     const chip = (ic, html) => `<span class="inline-flex items-center gap-1.5">${icon(ic, 'w-3.5 h-3.5 text-slate-400')}${html}</span>`;
     const parts = [
+      r.real ? `<span class="badge bg-emerald-50 text-emerald-700 border-emerald-200" title="${escapeHtml(r.real.gpu || '')}">Реальный прогон</span>` : '',
       chip('link', `<span class="mono text-slate-700">${escapeHtml(r.job_id)}</span>`),
       state.sourceName ? chip('music', `<span class="text-slate-700 truncate max-w-[14rem]">${escapeHtml(state.sourceName)}</span>`) : '',
       typeof m.audio_duration_sec === 'number' ? chip('clock', `${fmtTime(Math.round(m.audio_duration_sec))} аудио`) : '',
@@ -1538,6 +1944,13 @@
     const btn = e.target.closest && e.target.closest('[data-action]');
     if (!btn) return;
     if (btn.dataset.action === 'retry') run();
+    if (btn.dataset.action === 'use-preset-source') {
+      state.source = 'preset';
+      refreshSourceUI();
+      updatePlayer();
+      updateRunHint();
+      run();
+    }
     if (btn.dataset.action === 'goto-offline') {
       const radio = $('input[name="mode"][value="offline"]');
       radio.checked = true;
@@ -1557,4 +1970,5 @@
   setTab('transcript');
   setMode('offline');
   paintFile();
+  loadRealData(); // подхватывает data/*.json, assets/audio/*.wav; без них остаются демо-пресеты
 })();

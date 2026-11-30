@@ -489,3 +489,31 @@ mark.norm {
   .tab-btn { margin-right: 1.125rem; }
   .tip { width: 16.5rem; }
 }
+
+/* --- Аудиоплеер --------------------------------------------------------- */
+.seek { -webkit-appearance: none; appearance: none; height: 1.25rem; background: transparent; cursor: pointer; margin: 0; --p: 0%; }
+.seek:focus-visible { outline-offset: 4px; border-radius: 9999px; }
+.seek::-webkit-slider-runnable-track { height: 6px; border-radius: 9999px; background: linear-gradient(to right, #2563EB var(--p), #E2E8F0 var(--p)); }
+.seek::-moz-range-track { height: 6px; border-radius: 9999px; background: linear-gradient(to right, #2563EB var(--p), #E2E8F0 var(--p)); }
+.seek::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -4px; border-radius: 9999px; background: #fff; border: 2px solid #2563EB; box-shadow: 0 1px 3px rgba(15, 23, 42, .25); transition: transform .12s; }
+.seek::-moz-range-thumb { width: 10px; height: 10px; border-radius: 9999px; background: #fff; border: 2px solid #2563EB; box-shadow: 0 1px 3px rgba(15, 23, 42, .25); }
+.seek:hover::-webkit-slider-thumb { transform: scale(1.18); }
+.seek:disabled { opacity: .45; cursor: not-allowed; }
+
+/* --- Сегментированный переключатель ------------------------------------- */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .25rem; border: 1px solid #CBD5E1; border-radius: .75rem; background: #F1F5F9; }
+.seg button { height: 2.25rem; border: 0; border-radius: .5rem; background: transparent; color: #64748B; font-size: .8125rem; font-weight: 600; transition: background-color .15s, color .15s, box-shadow .15s; }
+.seg button:hover { color: #0F172A; }
+.seg button[aria-checked="true"] { background: #fff; color: #1D4ED8; box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+
+/* --- Сравнение Baseline vs. каскад -------------------------------------- */
+.cmp-bar { height: .5rem; border-radius: 9999px; background: #F1F5F9; overflow: hidden; }
+.cmp-bar > span { display: block; height: 100%; border-radius: inherit; min-width: 2px; transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.data-table { width: 100%; border-collapse: collapse; font-size: .8125rem; }
+.data-table th { text-align: left; font-weight: 600; color: #64748B; padding: .5rem .75rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.data-table td { padding: .625rem .75rem; border-bottom: 1px solid #F1F5F9; color: #0F172A; white-space: nowrap; }
+.data-table td.num, .data-table th.num { text-align: right; font-family: "JetBrains Mono", ui-monospace, monospace; }
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] .sum-chev { transform: rotate(180deg); }
+.sum-chev { transition: transform .2s; }

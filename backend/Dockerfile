@@ -8,12 +8,13 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install -r requirements.txt
+COPY requirements-api.txt .
+RUN pip install -r requirements-api.txt
 
 COPY . .
 
-# Запуск без root; /app доступен на запись для metrics_report.json
+# Образ содержит только mock-API; реальный бенчмарк (torch/CUDA) запускается на хосте с GPU, см. README
+# Запуск без root
 RUN useradd --create-home --uid 10001 asr && chown -R asr:asr /app
 USER asr
 

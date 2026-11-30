@@ -6,4 +6,3 @@ venv/
 .vercel/
 node_modules/
 .DS_Store
-metrics_report.json

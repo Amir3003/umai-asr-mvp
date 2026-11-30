@@ -1,6 +1,18 @@
-fastapi>=0.110,<1.0
-uvicorn[standard]>=0.29,<1.0
-pydantic>=2.6,<3.0
-python-multipart>=0.0.9
-# для backend/benchmark/run_eval.py
+# Полный набор: API + реальный бенчмарк (benchmark/run_eval.py)
+-r requirements-api.txt
+
+# --- ML / бенчмарк ---------------------------------------------------------
+# ВАЖНО для Windows/Linux с NVIDIA GPU: torch/torchaudio ставьте ИЗ CUDA-индекса ДО этой команды, иначе pip
+# возьмёт CPU-сборку (на Windows), см. README:
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu124
+faster-whisper>=1.1,<2.0
+torch>=2.3
+torchaudio>=2.3
+silero-vad>=5.1
+# google/fleurs использует loading-script, который datasets>=4.0 больше не поддерживает
+datasets>=2.19,<4.0
+soundfile>=0.12
+scipy>=1.11
+jiwer>=3.0
+numpy>=1.26
 rich>=13.7

@@ -72,6 +72,8 @@
       <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></symbol>
       <symbol id="i-arrow-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6.75 5.25a.75.75 0 0 1 .75-.75H9a.75.75 0 0 1 .75.75v13.5a.75.75 0 0 1-.75.75H7.5a.75.75 0 0 1-.75-.75V5.25Zm7.5 0A.75.75 0 0 1 15 4.5h1.5a.75.75 0 0 1 .75.75v13.5a.75.75 0 0 1-.75.75H15a.75.75 0 0 1-.75-.75V5.25Z"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></symbol>
       <symbol id="i-spinner" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".25" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
     </defs>
   </svg>
@@ -254,6 +256,13 @@
                   <svg class="w-4 h-4 mt-px flex-none text-slate-400"><use href="#i-info"/></svg>
                   <span id="offline-note">Аудио не обрабатывается: после «обработки» показывается выбранный пресет. Файл загружать не обязательно.</span>
                 </p>
+                <div id="source-switch" class="hidden mt-4">
+                  <p id="lbl-source" class="text-sm font-semibold text-slate-700 mb-2">Источник ответа</p>
+                  <div class="seg" role="radiogroup" aria-labelledby="lbl-source">
+                    <button type="button" role="radio" data-source="real" aria-checked="true">Реальный прогон</button>
+                    <button type="button" role="radio" data-source="preset" aria-checked="false">Демо-пресет</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -292,6 +301,34 @@
 
       <!-- ===== ПРАВАЯ КОЛОНКА ===== -->
       <section id="results" class="lg:flex-[3] min-w-0 scroll-mt-24" aria-label="Результаты распознавания">
+
+        <!-- Аудиоплеер выбранного образца -->
+        <div id="player-card" class="card hidden p-4 sm:p-5 mb-5">
+          <audio id="audio" preload="metadata"></audio>
+          <div class="flex items-center gap-3 sm:gap-4">
+            <button id="pl-toggle" type="button" class="grid place-items-center w-12 h-12 rounded-full bg-blue-600 text-white flex-none shadow-[0_8px_18px_-8px_rgba(37,99,235,.9)] hover:bg-blue-700 transition" aria-label="Воспроизвести">
+              <svg id="pl-icon-play" class="w-5 h-5 ml-0.5"><use href="#i-play"/></svg>
+              <svg id="pl-icon-pause" class="w-5 h-5 hidden"><use href="#i-pause"/></svg>
+            </button>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <p id="pl-title" class="font-display font-bold text-sm text-slate-900 truncate min-w-0">—</p>
+                <span id="pl-sr" class="hidden flex-none badge"></span>
+                <span id="pl-real" class="hidden flex-none badge bg-emerald-50 text-emerald-700 border-emerald-200">Реальная запись</span>
+              </div>
+              <div class="mt-2 flex items-center gap-3">
+                <span id="pl-cur" class="mono text-xs text-slate-500 w-10 flex-none">00:00</span>
+                <input id="pl-seek" type="range" min="0" max="1000" step="1" value="0" class="seek flex-1 min-w-0" aria-label="Перемотка">
+                <span id="pl-dur" class="mono text-xs text-slate-500 w-10 flex-none text-right">00:00</span>
+              </div>
+            </div>
+            <a id="pl-dl" href="#" download class="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:border-slate-400 hover:bg-slate-50 transition flex-none" title="Скачать аудиофайл">
+              <svg class="w-4 h-4"><use href="#i-download"/></svg><span id="pl-dl-label" class="hidden sm:inline">WAV</span>
+            </a>
+          </div>
+          <p id="pl-error" class="hidden mt-3 text-xs text-red-600" role="alert"></p>
+        </div>
+
         <div class="card">
           <!-- Табы -->
           <div class="px-5 sm:px-6 border-b border-slate-200 overflow-x-auto no-scrollbar rounded-t-2xl">
@@ -341,7 +378,7 @@
   <footer class="border-t border-slate-200 bg-white/60">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
       <span>Umai CRM — ASR Engine MVP · Astana Hub</span>
-      <span>Демонстрационный стенд: ответы Offline Preset Mode — имитация, не результат реального инференса.</span>
+      <span id="footer-note">Демонстрационный стенд: ответы Offline Preset Mode — имитация, не результат реального инференса.</span>
     </div>
   </footer>
 
